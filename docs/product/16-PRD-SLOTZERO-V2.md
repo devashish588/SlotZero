@@ -177,8 +177,8 @@ Feature numbers match the list discussed on 2026-12-28.
   patient, request the same slot through the booking service. Result: exactly 1 success,
   49 `SLOT_TAKEN` responses and 1 confirmed row. This proves the lock and the re-check.
 - **Database-only test:** 50 threads insert the same overlapping appointment directly in
-  SQL, skipping the lock and the slot check. Result: exactly 1 row, and 49 failures with
-  `23P01`. This proves the database guarantee holds even if application code is wrong.
+  SQL, skipping the lock and the slot check. Result: exactly 1 row, and 49 failures
+  (`23P01`, or `40P01` when the unserialized inserts deadlock on the constraint's index). This proves the database guarantee holds even if application code is wrong.
 - **Idempotency test:** the same idempotency key sent 10 times at once. Result: 1
   appointment.
 - `backend/scripts/load_test.py` sends asynchronous HTTP requests to any base URL from 50

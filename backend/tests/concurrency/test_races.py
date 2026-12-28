@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import Engine, create_engine, func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.clock import FixedClock
@@ -111,6 +111,7 @@ def test_database_alone_rejects_overlaps(db: Session, wide_factory: sessionmaker
 
     def insert(i: int) -> str:
         with engine.begin() as conn:
+            conn.execute(text("SET LOCAL deadlock_timeout = '20ms'"))  # default 1s is slow here
             conn.execute(
                 text(
                     "INSERT INTO appointments (doctor_id, patient_id, start_at, end_at, status, "
@@ -130,9 +131,12 @@ def test_database_alone_rejects_overlaps(db: Session, wide_factory: sessionmaker
     results = run_parallel(N, insert)
 
     assert results.count("ok") == 1
-    errors = [r for r in results if isinstance(r, IntegrityError)]
+    # Unserialized inserts can also deadlock on the constraint's index: Postgres then aborts
+    # losers with 40P01 instead of 23P01. Either way the database keeps exactly one row.
+    # (The booking service takes the doctor's lock first, so it never reaches this.)
+    errors = [r for r in results if isinstance(r, DBAPIError)]
     assert len(errors) == N - 1
-    assert {getattr(e.orig, "sqlstate", None) for e in errors} == {"23P01"}
+    assert {getattr(e.orig, "sqlstate", None) for e in errors} <= {"23P01", "40P01"}
     assert confirmed_count(db, doctor_id) == 1
 
 
