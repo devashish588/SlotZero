@@ -1,6 +1,6 @@
 # SlotZero v2 — Product Requirements and Design (PRD)
 
-**Status:** Draft for approval · 2026-12-28 · branch `claude/bold-dijkstra-gowr0u`
+**Status:** Approved for build by the user, 2026-12-28 (React frontend; all ★ features; AI assistant added) · branch `claude/bold-dijkstra-gowr0u`
 **Label:** *Planned — not implemented.* This document describes intended v2 behaviour.
 Documents 01–15 still describe the v1 MVP that runs today.
 
@@ -71,6 +71,8 @@ The story it has to support in an interview:
   `.ics` download replaces it.
 - Email or SMS delivery and scheduled reminders. Vercel's free plan runs scheduled jobs at
   most once a day, and sending real email to any address needs a verified domain.
+- An assistant that acts on its own. The AI assistant (F17) only proposes bookings and
+  changes; a person always confirms.
 - Everything in §11.
 
 ### Anti-goals (these make v2 a failure even if it "works")
@@ -87,7 +89,8 @@ The story it has to support in an interview:
 
 ## 3. Constraints
 
-- **Brief rules are fixed.** Exactly `Asia/Kolkata`, `Europe/London` and
+- **Brief rules are fixed.** The rules are restated, numbered as in the brief, in
+  [00-CHALLENGE-BRIEF.md](00-CHALLENGE-BRIEF.md). Exactly `Asia/Kolkata`, `Europe/London` and
   `America/New_York`. Durations of 15, 30 and 60 minutes. Patients cancel at least 2 hours
   before the start. Instants stored as UTC. IANA zones only, never fixed offsets.
   Nonexistent local times are rejected.
@@ -161,14 +164,23 @@ Feature numbers match the list discussed on 2026-12-28.
 - Every endpoint lives under `/api/v1`. FastAPI's generated OpenAPI docs are at `/api/docs`.
 - One error shape everywhere: `{"error": {"code": "SLOT_TAKEN", "message": "<plain language>"}}`,
   with the correct status code (400, 401, 403, 404, 409 or 422).
+- Two booking-conflict codes, never mixed up:
+  - `SLOT_TAKEN`: a confirmed appointment already holds some of the requested time. It
+    doesn't matter whether the slot check finds it or the exclusion constraint does.
+  - `SLOT_UNAVAILABLE`: the time was never offered (outside working hours, blocked, in the
+    past, or not on the slot grid).
 - TypeScript types are generated from the OpenAPI schema (`openapi-typescript`), so the
   frontend can't drift from the API.
 
 **F4. Concurrency proof**
-- An automated test runs 50 threads, each with its own database connection and its own
-  patient, all requesting the same slot. Result: exactly 1 success, 49 `SLOT_TAKEN`
-  responses and 1 confirmed row.
-- A second test sends the same idempotency key 10 times at once. Result: 1 appointment.
+- **Full-path test:** 50 threads, each with its own database connection and its own
+  patient, request the same slot through the booking service. Result: exactly 1 success,
+  49 `SLOT_TAKEN` responses and 1 confirmed row. This proves the lock and the re-check.
+- **Database-only test:** 50 threads insert the same overlapping appointment directly in
+  SQL, skipping the lock and the slot check. Result: exactly 1 row, and 49 failures with
+  `23P01`. This proves the database guarantee holds even if application code is wrong.
+- **Idempotency test:** the same idempotency key sent 10 times at once. Result: 1
+  appointment.
 - `backend/scripts/load_test.py` sends asynchronous HTTP requests to any base URL from 50
   seeded load-test patients. It prints successes, conflicts and p50/p95 latency. It runs
   once locally and once against the preview deployment, and both results are recorded in
@@ -267,19 +279,159 @@ Feature numbers match the list discussed on 2026-12-28.
 - Strict DST handling. Nonexistent and ambiguous local times are rejected with plain
   messages, and slots that fall in a gap are skipped.
 
-### Builder's calls that change behaviour (flagged for the user)
+### AI booking assistant
+
+**F17. "Ask SlotZero" assistant (patients)**
+- A chat panel on patient pages. A patient types something like "a GP next Tuesday morning,
+  my time" or "move my appointment with Dr. Meera to Friday afternoon".
+- **It proposes; the patient confirms.** The model can search and read, but it cannot book,
+  cancel or reschedule. For a change, it returns a proposal. The UI shows it as a card (in
+  the patient's zone, with the doctor's zone too), and only the patient's click sends the
+  normal booking, cancel or reschedule request, with all its usual checks and an
+  idempotency key.
+- **Tools** run on the server with the patient's own permissions, through the same
+  services as the rest of the API:
+  - `search_doctors(name?, specialization?, available_on?)`
+  - `get_open_slots(doctor_id, date)`
+  - `list_my_appointments(when)`
+  - `propose_booking(doctor_id, start_at)`
+  - `propose_cancel(appointment_id)`
+  - `propose_reschedule(appointment_id, new_start_at)`
+
+  Each proposal tool re-checks that the slot is open or the change is allowed before
+  returning the proposal. Dates the model passes are interpreted in the patient's zone and
+  validated by the server.
+- **Conversations are stored on the server** (`assistant_conversations`, owner-only), and
+  the client sends only the new message. This keeps the history append-only, as the API
+  requires, and stops a client from forging tool results.
+- **Model and API (the project's `claude-api` reference, 2026-12-28):**
+  - Model `claude-opus-5-6` through the official `anthropic` Python SDK on the Messages
+    API.
+  - A manual tool loop hosted in the backend, capped at 8 model calls per message.
+    Managed Agents is the default for Claude agents, but this one needs human confirmation
+    before any change and runs inside the app's own authorization, which favours the
+    Messages API.
+  - Adaptive thinking (the default; it can't be turned off on this model) and
+    `output_config.effort` set explicitly, starting at `medium`.
+  - Strict tool schemas and `tool_choice: auto`.
+  - Server-side refusal fallbacks (`fallbacks: "default"` with the
+    `server-side-fallback-2026-07-01` beta).
+  - Responses that stop with `refusal` or `schema_enforcement_failed` are handled, and their
+    tool calls are not run.
+  - Prompt caching on the stable system prompt and tools. Volatile context (current time,
+    the patient's zone) goes after the cache breakpoint.
+  - Claude Opus 5.6 requires the account's 30-day data retention. To spend less, the user
+    can name a cheaper model.
+- **Guardrails:**
+  - 20 messages per patient per hour and a global daily cap, both configurable.
+  - If `ANTHROPIC_API_KEY` is missing, the panel shows "Assistant unavailable" and nothing
+    else changes.
+  - The panel notes that messages are processed by Anthropic's Claude and warns not to enter
+    real health information.
+- **Tests:** the loop, the tools, the authorization scope and the proposal flow are tested
+  with a fake Anthropic client in CI. A short scripted check of about 10 requests against
+  the real API runs only with the user's approval, because it spends money.
+
+### Demo experience
+
+**F27. Private demo copy for each visitor**
+- The login page shows four "Try as …" buttons (Meera, Alex, Asha, Sam). The first click
+  creates a **sandbox** for this visitor: a private copy of the four personas plus four
+  more fictional doctors across the three zones and several specializations, all with
+  editable default weekly hours. Later clicks reuse the same sandbox, so the visitor can
+  switch between doctor and patient and see the same bookings.
+- A patient can only see and book doctors in their own sandbox. Registered users (no
+  sandbox) see the global seeded doctors. Everything else is already scoped by ownership.
+- Sandbox users have no usable password; the only way in is the "Try as" endpoint. The
+  sandbox is identified by a random token in its own cookie, stored hashed.
+- Sandboxes expire after 24 hours. Expired ones are deleted (cascading) when new sandboxes
+  are created, so no scheduled job is needed. Sandbox creation is rate-limited per IP.
+- No appointments are seeded, and slots are always generated. v1 deliberately seeded no
+  working hours; v2 seeds editable defaults so a visitor can book immediately.
+- `backend/scripts/reset_demo.py` resets the global (non-sandbox) data. It is for the
+  operator only and is not exposed over HTTP.
+
+**F20. Race demo**
+- In a sandbox, a "Race test" panel on a doctor's page says "Fire 20 simultaneous bookings
+  at this doctor's next open slot."
+- The server takes the next open slot and gets 20 race-bot patients (created once per
+  sandbox). It runs 20 concurrent attempts through the **real booking service**, each on
+  its own database connection.
+- The result is an animated list: 1 confirmed and 19 `SLOT_TAKEN`, with timings. The
+  winning booking stays on the doctor's calendar in that sandbox.
+- Rate-limited to 5 runs per sandbox per hour.
+
+**F23. Demo banner (carried over from v1)**
+- Every page shows a slim "Demo: fictional data only, do not enter real patient
+  information" banner.
+
+### Time zones made visible
+
+**F21. Clock-change days**
+- A pure domain function lists the daylight-saving transitions for a zone between two
+  instants.
+- The doctor's week calendar marks transition days with a banner, for example: "Clocks go
+  forward at 01:00 GMT to 02:00 BST. 01:00–01:59 doesn't exist, so no slots then."
+- The booking page shows a note when the chosen date has a transition in the doctor's or
+  the patient's zone.
+- The next-appointment card notes when either zone changes its clocks before the
+  appointment ("the time shown already accounts for it").
+- Rejection messages for a nonexistent or ambiguous local time name the transition.
+
+### Protection and quality
+
+**F22. Basic protection for a public site**
+- Rate limits are stored in Postgres, because serverless instances share no memory:
+  - Login: per IP and email.
+  - Registration and sandbox creation: per IP.
+  - Assistant: per user, plus a global daily cap.
+  - Race demo: per sandbox.
+
+  Going over a limit returns 429 with a plain message.
+- Security headers on every response: a Content Security Policy (scripts from the same
+  origin only), `frame-ancestors 'none'`, HSTS, `nosniff` and `Referrer-Policy`.
+- CI runs `pip-audit` and `npm audit --audit-level=high`. Dependabot watches pip, npm and
+  GitHub Actions weekly.
+
+**F24. Controllable clock**
+- All backend code reads the time through one clock dependency. Tests set it to fixed
+  moments to check the 2-hour cutoff, the "past" rules and DST dates; real dates passing
+  never breaks a test.
+- Frontend unit tests use Vitest fake timers. End-to-end tests use Playwright's clock
+  control.
+
+**F25. Resume packaging**
+- README:
+  - The problem and the live link.
+  - A demo GIF and screenshots.
+  - The feature list and an architecture diagram (Mermaid).
+  - The guarantees, with test numbers.
+  - The tech stack and a one-command local run.
+- Decision records in `docs/adr/`:
+  - The exclusion constraint plus the advisory lock.
+  - React SPA over the JSON API.
+  - Vercel Services on one domain.
+  - Polling instead of WebSockets.
+  - Private demo sandboxes.
+  - "The assistant proposes, the person confirms."
+- `docs/CASE-STUDY.md`: a one-page "How I made double booking impossible" for the resume and
+  LinkedIn.
+- `LICENSE` (MIT).
+
+**F26. Numbers for the resume**
+- Targets, measured and recorded in the README:
+  - A mobile Lighthouse score of at least 90 for performance, accessibility and best
+    practices.
+  - Server-side p95 under 300 ms for slot listing and booking in the load test (cold starts
+    excluded).
+  - At most 250 KB of initial gzipped JavaScript.
+  - Test counts and backend coverage.
+
+### Other builder's calls that change behaviour
 
 - **Patient-facing dates use the patient's local date everywhere.** v1 mixed this: the
   dashboard filter used the patient's date and the doctor page used the doctor's date. v2
   lists slots in patient time, with the doctor's time shown second.
-- **Demo login.** The login page shows four "Try as …" buttons (Meera, Alex, Asha, Sam)
-  that sign in with the published demo credentials.
-- **Richer seed data.** The four personas plus four more fictional doctors across the three
-  zones and several specializations, all with editable default weekly hours, so search and
-  booking work immediately. No appointments are seeded, and slots are always generated.
-  v1 deliberately seeded no hours; this reverses that for a better portfolio demo.
-- **Demo reset.** `backend/scripts/reset_demo.py` wipes and reseeds the database. It is for
-  the operator only and is not exposed over HTTP.
 
 ---
 
@@ -326,7 +478,8 @@ slotzero-mvp/               # v1; removed at parity (it stays in git history and
 
 | Table | Key columns and rules |
 |---|---|
-| `users` | id, full_name, email (unique, case-insensitive), password_hash, role (`doctor`/`patient`), timezone (CHECK: one of the three zones), created_at |
+| `sandboxes` | id (uuid), token_hash, created_at, expires_at |
+| `users` | id, full_name, email (unique, case-insensitive), password_hash (unusable marker for sandbox users), role (`doctor`/`patient`), timezone (CHECK: one of the three zones), sandbox_id (nullable FK, ON DELETE CASCADE), created_at |
 | `doctors` | user_id (PK, FK), specialization, bio, consultation_minutes (CHECK: 15, 30 or 60) |
 | `weekly_hours` | id, doctor_id, weekday 0–6, start_local `time`, end_local `time`, CHECK start < end; the service rejects overlaps within a day |
 | `blocked_periods` | id, doctor_id, start_at, end_at (`timestamptz`), label, created_at, CHECK start < end |
@@ -334,9 +487,13 @@ slotzero-mvp/               # v1; removed at parity (it stays in git history and
 | `appointment_events` | id, appointment_id, actor_id, action (`booked`/`cancelled`/`rescheduled`), old_start_at, new_start_at, reason, created_at |
 | `notifications` | id, user_id, appointment_id, kind, message, created_at, read_at |
 | `sessions` | token_hash (PK), user_id, csrf_token, expires_at |
+| `rate_limits` | key, window_start, count; PK (key, window_start); upserted atomically |
+| `assistant_conversations` | id, user_id, messages (`jsonb`, raw API content blocks, append-only), created_at, updated_at |
+| `assistant_proposals` | id, conversation_id, user_id, kind (`book`/`cancel`/`reschedule`), payload, status, created_at |
 
 All instants are `timestamptz` values in UTC. Weekly hours are wall-clock times in the
-doctor's zone.
+doctor's zone. Every foreign-key chain from `users` cascades on delete, so deleting a
+sandbox removes everything in it. Global users are never deleted.
 
 ### 6.3 Booking transaction (the core)
 
@@ -347,8 +504,11 @@ doctor's zone.
 3. If `(patient, idempotency_key)` already exists: with the same doctor and start, return
    that appointment (200, "already confirmed"); otherwise return 409
    `IDEMPOTENCY_KEY_REUSED`.
-4. Regenerate the doctor's open slots for that doctor-local day. The requested start must
-   match one of them; otherwise return 409 `SLOT_UNAVAILABLE`.
+4. If a confirmed appointment overlaps the requested time, return 409 `SLOT_TAKEN`.
+   Otherwise regenerate the doctor's open slots for that doctor-local day. The requested
+   start must match one of them; otherwise return 409 `SLOT_UNAVAILABLE`. Transactions use
+   Postgres's default isolation (READ COMMITTED). The advisory lock guarantees each waiting
+   transaction sees the previous winner's committed row when it runs this step.
 5. Insert the appointment, the event and the doctor's notification, then commit.
 6. Map `23P01` (exclusion) to 409 `SLOT_TAKEN`. On `23505` from the idempotency
    constraint, re-read and return the existing appointment.
@@ -404,6 +564,11 @@ except health.
 | `GET`/`POST`/`DELETE /doctor/blocks` | doctor | Blocked periods |
 | `GET /doctor/calendar?from&to` | doctor | Week-view data |
 | `GET /notifications`, `POST /notifications/read` | any | Notification bell |
+| `POST /demo/sessions` | public (rate-limited) | "Try as" a persona: create or reuse the visitor's sandbox and sign in |
+| `POST /demo/race` | sandbox users (rate-limited) | Run the race demo on a doctor in the caller's sandbox |
+| `POST /assistant/messages` | patient (rate-limited) | Send a message; returns the reply and any proposals |
+| `GET /assistant/conversations/{id}` | owner | Conversation history for display |
+| `GET /time/transitions?zone&from&to` | any | DST transitions, for the calendar and booking notes |
 | `GET /api/health` | public | Liveness and database check |
 
 ### 6.7 Deployment
@@ -413,15 +578,24 @@ except health.
 - Neon: the pooled connection string goes in `DATABASE_URL`. In serverless, SQLAlchemy
   keeps no client-side pool and disables server-side prepared statements, as the pooler
   requires.
-- Migrations run from CI or the command line against Neon, never on cold start. The seed
-  runs once per database.
+- Migrations run from a GitHub Actions workflow, never on cold start. The workflow runs
+  `alembic upgrade head` against Neon on every push to the v2 branch. Seeding and demo
+  reset are manually triggered workflows. The build session never needs direct access to
+  Neon.
 - Every branch push gets a preview deployment. Production (`master`) stays unchanged until
   the user switches it.
+- Vercel usually password-protects preview links on new projects. `load_test.py` accepts an
+  optional protection-bypass header, so the deployed load test works either way.
+  Recruiters get the production link once the user switches it, not a preview.
 - **User actions needed:**
-  - Create a Neon database (or add Neon from Vercel's Storage tab) and set `DATABASE_URL`
-    for the Preview environment.
+  - Create a Neon database (or add Neon from Vercel's Storage tab). Set `DATABASE_URL` for
+    Vercel's Preview environment, and as a GitHub Actions repository secret.
   - Change the Vercel project's root directory if it currently points at `slotzero-mvp/`.
-  - Allow this session to reach the preview URL, or check it yourself.
+  - Create a Claude API key with a monthly spend limit, and set it as `ANTHROPIC_API_KEY`
+    in Vercel. Never commit it or paste it in chat.
+  - For the deployed checks, either turn off preview protection or create a
+    protection-bypass secret, and allow this session to reach the preview URL. Or check it
+    yourself.
 
 ---
 
@@ -434,6 +608,11 @@ except health.
 | Concurrency | pytest, threads, separate connections | F4 |
 | Frontend | Vitest + Testing Library | Time formatting in the three zones, including DST; hours-editor validation; slot-list states; next-appointment countdown |
 | End-to-end | Playwright (Chromium, phone and desktop widths) | The brief's demo scenarios: Asha books Meera and both see correct local times; Asha books Alex; two browsers race for one slot; a cancellation under 2 hours is rejected; a failed reschedule keeps the original; a doctor changes hours and the slots change |
+| Sandbox isolation | pytest | A sandbox A patient can't see or book a sandbox B doctor (404); expired sandboxes are deleted with everything in them; sandbox users can't sign in with a password |
+| Assistant | pytest with a fake Anthropic client | The tool loop and its cap; every tool runs with the caller's permissions; proposals re-check availability; nothing is written until the person confirms; refusal and schema-failure handling; rate limits; disabled without a key |
+| Protection | pytest | Each rate limit returns 429 at its threshold; security headers present |
+| Accessibility | Playwright + axe-core | No serious or critical violations on the main pages |
+| Performance | Lighthouse CLI, load script | The F26 targets |
 | Parity | Checklist | Every scenario category in v1's 175 tests has a v2 equivalent before `slotzero-mvp/` is removed |
 
 Coverage target: at least 85 % of backend lines, reported in CI. The builder may adjust
@@ -446,19 +625,24 @@ this for a module that genuinely can't be tested.
 These are vertical slices. Each one ends with tests passing, a commit and a Brain update.
 
 0. **Preserve the submission.** Tag `hackathon-submission` at `39c555c` and push the tag.
-1. **Foundation.** Backend skeleton, Postgres schema and migrations, the domain engine
-   ported with its tests, the auth API, Docker Compose and backend CI. A frontend shell with
-   login and the demo buttons. The first preview deploy, serving `/api/health`.
-2. **Patient booking.** Doctor search, slots, booking (idempotency, the concurrency test and
+1. **Foundation.** Backend skeleton with the controllable clock (F24), Postgres schema
+   (including `sandbox_id`) and migrations, the domain engine ported with its tests, the
+   auth API, rate-limit and security-header middleware (F22), Docker Compose, and CI with
+   audits and Dependabot. A frontend shell with login and the demo banner. The first
+   preview deploy, serving `/api/health`.
+2. **Patient booking.** Doctor search, slots, booking (idempotency, the concurrency tests and
    the load script), my appointments, cancel, reschedule and history, with React pages and
    end-to-end tests.
 3. **Doctor.** Settings editor, blocked periods, week calendar and day list, and doctor
    cancel and reschedule with a reason.
-4. **Shared features.** Notification bell, next-appointment card, live polling and `.ics`
-   download.
-5. **Parity and cleanup.** Parity checklist, removal of `slotzero-mvp/`, a rewritten README
-   (diagram, screenshots, numbers), Brain update, and the load test against the preview.
-6. **Production switch.** Only when the user says so: merge to `master`, set the production
+4. **Shared features.** Notification bell, next-appointment card, live polling, `.ics`
+   download and clock-change days (F21).
+5. **Demo experience.** Sandboxes with the "Try as" buttons (F27), and the race demo (F20).
+6. **AI assistant (F17).**
+7. **Parity and packaging.** Parity checklist, removal of `slotzero-mvp/`, v1 docs moved to
+   `docs/v1/`, the README, decision records, case study and LICENSE (F25), the measured
+   numbers (F26), the load test against the preview, and a Brain update.
+8. **Production switch.** Only when the user says so: merge to `master`, set the production
    environment variables and verify.
 
 ---
@@ -498,18 +682,23 @@ The full matrix in `13-REQUIREMENTS-TRACEABILITY.md` is updated as each slice la
 | Neon free-tier cold start (about 1 s after idle) | Acceptable; loading states cover it |
 | Visitors clutter the demo database | Reset script; seeded data is editable, not hardcoded |
 | Scope creep | §11; anything new goes through user approval |
+| Assistant spend | Per-user and daily caps, the key's own spend limit, prompt caching, disabled without a key |
+| Assistant misreads a date or zone | It only proposes; the server re-validates; the card shows both zones before the person confirms |
+| Prompt injection through data the model reads | Tools return only data the caller may already see; nothing is written without a person's click |
+| Abuse of the public demo | Rate limits on sandbox creation, the race demo and the assistant; sandboxes expire in 24 h |
 
 ---
 
 ## 11. Later (not in v2 unless the user asks)
 
-- 6: Login rate limiting and a change-password page
+- 6: Change-password page (login rate limiting moved into F22)
+- 8: Request-ID logging and error tracking
 - 10: Completed and no-show states, plus stats
 - 11: Recurring breaks and multi-day leave
 - 14: Holding a slot for 5 minutes during confirmation
 - 15: Waitlist
-- 17: AI booking assistant (Claude; needs a paid API key)
 - 18: Picking between the two occurrences of a time when clocks go back
+- The assistant for doctors, and streaming assistant replies
 - Email and SMS reminders
 - Google Calendar sync
 

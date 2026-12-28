@@ -85,3 +85,36 @@ This log records current decisions and makes assumptions explicit. Status descri
 **Decision so far:** Doctor detail calendar date is doctor-local. Patient dashboard availability filter forwards one date string to each doctor's slot generator.  
 **Risk:** A patient-local date may differ from a doctor's local calendar date near date boundaries.  
 **Next:** Clarify product semantics (patient-local search date vs doctor-local appointment date) and convert per doctor or label the filter explicitly. See Known Limitations.
+
+## ADR-013 — v2: React SPA over a versioned FastAPI JSON API (supersedes ADR-011 for v2)
+
+**Status:** Accepted by the user, 2026-12-28
+**Decision:** v2 replaces the Jinja pages with a React + TypeScript single-page app calling `/api/v1`.
+**Reason:** Portfolio goal (full-stack), typed API contract, independent frontend testing.
+**Consequence:** All pages are rebuilt and page-level tests are rewritten. v1 stays in the tag `hackathon-submission` and in `slotzero-mvp/` until parity. See [v2 PRD](../product/16-PRD-SLOTZERO-V2.md).
+
+## ADR-014 — v2: PostgreSQL exclusion constraint + per-doctor advisory lock
+
+**Status:** Accepted, 2026-12-28
+**Decision:** Confirmed appointments carry `EXCLUDE USING gist (doctor_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&)`. Every write to one doctor's calendar takes `pg_advisory_xact_lock(doctor_id)` first.
+**Reason:** v1's SQLite-in-`/tmp` on Vercel can't guarantee no double booking across serverless instances. The lock serializes per-doctor checks; the constraint is the database-level backstop.
+**Consequence:** Conflicts return `SLOT_TAKEN` whether the slot check or the constraint catches them; two concurrency tests prove each layer separately.
+
+## ADR-015 — v2: Private demo sandboxes per visitor
+
+**Status:** Accepted (builder's call, flagged to the user), 2026-12-28
+**Decision:** "Try as" buttons give each visitor a 24-hour private copy of the demo personas.
+**Reason:** On a public portfolio link, one visitor's edits (e.g. closing Dr. Meera's hours) would break the demo for everyone else.
+**Consequence:** `users.sandbox_id`; patients see only doctors in their own sandbox; lazy cleanup of expired sandboxes.
+
+## ADR-016 — v2: AI assistant proposes, a person confirms
+
+**Status:** Accepted by the user (feature), design is the builder's call, 2026-12-28
+**Decision:** The assistant (Claude Opus 5.6, Messages API, manual tool loop in the backend) can read and propose but never write. Bookings, cancellations and reschedules happen only when the patient clicks Confirm, through the normal API.
+**Reason:** Keeps every brief guarantee and the authorization model unchanged; limits prompt-injection impact; satisfies the human-in-the-loop requirement.
+**Consequence:** Server-stored, append-only conversations; proposal records; per-user and daily rate caps.
+
+## ADR-017 — v2: Patient-facing dates are patient-local (resolves ADR-012 for v2)
+
+**Status:** Accepted (builder's call), 2026-12-28
+**Decision:** Every date a patient picks is a date in the patient's own zone; slots are listed in patient time with the doctor's time second.
