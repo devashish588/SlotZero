@@ -1,0 +1,163 @@
+"""The brief's hardest rule under real concurrency: many patients, one slot, one winner.
+
+Each worker uses its own connection and transaction, released together by a barrier.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import Engine, create_engine, func, select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.clock import FixedClock
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.db.engine import make_sessionmaker, unit_of_work
+from app.db.models import Appointment
+from app.services import booking
+from app.services.auth import AuthUser
+from tests.factories import as_auth, make_doctor, make_patient
+
+SLOT = datetime(2027, 1, 12, 10, 0, tzinfo=UTC)  # Tue 10:00 London, an open slot
+N = 50
+
+
+def run_parallel[T](n: int, fn: Callable[[int], T]) -> list[T | Exception]:
+    barrier = threading.Barrier(n)
+    results: list[T | Exception] = [RuntimeError("not run")] * n
+
+    def worker(i: int) -> None:
+        barrier.wait()
+        try:
+            results[i] = fn(i)
+        except Exception as exc:  # collected and asserted on by the caller
+            results[i] = exc
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    return results
+
+
+@pytest.fixture
+def wide_factory(
+    test_settings: Settings, session_factory: sessionmaker[Session]
+) -> Iterator[sessionmaker[Session]]:
+    # Its own pool, wide enough that every worker holds a real connection at once.
+    engine: Engine = create_engine(test_settings.database_url, pool_size=N + 5, max_overflow=0)
+    yield make_sessionmaker(engine)
+    engine.dispose()
+
+
+def setup_people(db: Session, n: int) -> tuple[int, list[AuthUser]]:
+    meera = make_doctor(db)
+    patients = [
+        as_auth(make_patient(db, email=f"p{i}@test.dev", full_name=f"Patient {i}"))
+        for i in range(n)
+    ]
+    db.commit()
+    return meera.id, patients
+
+
+def confirmed_count(db: Session, doctor_id: int) -> int:
+    return (
+        db.scalar(
+            select(func.count()).where(
+                Appointment.doctor_id == doctor_id, Appointment.status == "confirmed"
+            )
+        )
+        or 0
+    )
+
+
+def test_fifty_patients_one_slot_full_path(
+    db: Session, clock: FixedClock, wide_factory: sessionmaker[Session]
+) -> None:
+    doctor_id, patients = setup_people(db, N)
+
+    def attempt(i: int) -> int:
+        with unit_of_work(wide_factory) as session:
+            result = booking.book(
+                session,
+                patient=patients[i],
+                doctor_id=doctor_id,
+                start_at=SLOT,
+                idempotency_key=f"race-{i}",
+                now=clock.now(),
+            )
+            return result.appointment.id
+
+    results = run_parallel(N, attempt)
+
+    winners = [r for r in results if isinstance(r, int)]
+    losers = [r for r in results if isinstance(r, AppError)]
+    assert len(winners) == 1
+    assert len(losers) == N - 1
+    assert {e.code for e in losers} == {"SLOT_TAKEN"}
+    assert confirmed_count(db, doctor_id) == 1
+
+
+def test_database_alone_rejects_overlaps(db: Session, wide_factory: sessionmaker[Session]) -> None:
+    """No lock, no re-check: raw inserts. The exclusion constraint alone keeps one."""
+    doctor_id, patients = setup_people(db, N)
+    engine = wide_factory.kw["bind"]
+
+    def insert(i: int) -> str:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO appointments (doctor_id, patient_id, start_at, end_at, status, "
+                    "idempotency_key, created_at, updated_at) VALUES "
+                    "(:d, :p, :s, :e, 'confirmed', :k, now(), now())"
+                ),
+                {
+                    "d": doctor_id,
+                    "p": patients[i].id,
+                    "s": SLOT + timedelta(minutes=i % 3 * 10),  # overlapping, not identical
+                    "e": SLOT + timedelta(minutes=30 + i % 3 * 10),
+                    "k": f"raw-{i}",
+                },
+            )
+        return "ok"
+
+    results = run_parallel(N, insert)
+
+    assert results.count("ok") == 1
+    errors = [r for r in results if isinstance(r, IntegrityError)]
+    assert len(errors) == N - 1
+    assert {getattr(e.orig, "sqlstate", None) for e in errors} == {"23P01"}
+    assert confirmed_count(db, doctor_id) == 1
+
+
+def test_same_idempotency_key_ten_times(
+    db: Session, clock: FixedClock, wide_factory: sessionmaker[Session]
+) -> None:
+    doctor_id, patients = setup_people(db, 1)
+    asha = patients[0]
+
+    def attempt(_: int) -> tuple[int, bool]:
+        with unit_of_work(wide_factory) as session:
+            result = booking.book(
+                session,
+                patient=asha,
+                doctor_id=doctor_id,
+                start_at=SLOT,
+                idempotency_key="double-click",
+                now=clock.now(),
+            )
+            return result.appointment.id, result.created
+
+    results = run_parallel(10, attempt)
+
+    assert all(isinstance(r, tuple) for r in results), results
+    ids = {r[0] for r in results if isinstance(r, tuple)}
+    created = [r for r in results if isinstance(r, tuple) and r[1]]
+    assert len(ids) == 1 and len(created) == 1
+    assert confirmed_count(db, doctor_id) == 1
