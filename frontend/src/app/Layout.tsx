@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Brand } from '../components/Brand'
+import { DemoBanner } from '../components/DemoBanner'
+import { useAuth } from './auth-context'
+
+const NAV = {
+  patient: [{ to: '/patient', label: 'Home', icon: '⌂' }],
+  doctor: [{ to: '/doctor', label: 'Overview', icon: '▦' }],
+} as const
+
+function initials(name: string): string {
+  const parts = name.replace(/^Dr\.\s*/, '').split(/\s+/)
+  return parts.map((p) => p[0] ?? '').join('').slice(0, 2).toUpperCase()
+}
+
+export function AppLayout() {
+  const { me, logout } = useAuth()
+  const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
+  if (!me) return null
+  const { user } = me
+  const items = user.role === 'doctor' ? NAV.doctor : NAV.patient
+
+  const signOut = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <aside className={`sidebar${menuOpen ? ' open' : ''}`} aria-label="Main navigation">
+        <Brand light />
+        <div className="sidebar-section-label">WORKSPACE</div>
+        <nav>
+          {items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              onClick={() => setMenuOpen(false)}
+            >
+              <span className="nav-icon" aria-hidden="true">
+                {item.icon}
+              </span>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="profile-mini">
+            <div className="avatar" aria-hidden="true">
+              {initials(user.full_name)}
+            </div>
+            <div className="profile-copy">
+              <strong>{user.full_name}</strong>
+              <small>
+                {user.role === 'doctor' ? 'Doctor' : 'Patient'} · {user.timezone}
+              </small>
+            </div>
+          </div>
+        </div>
+      </aside>
+      <div className="main-area">
+        <DemoBanner />
+        <header className="topbar">
+          <button
+            type="button"
+            className="menu-button"
+            aria-expanded={menuOpen}
+            aria-label="Open menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            ☰
+          </button>
+          <span className="timezone-chip" title="All times are shown in this time zone">
+            <span className="live-dot" aria-hidden="true" />
+            {user.timezone}
+          </span>
+          <button type="button" className="button outline small" onClick={signOut}>
+            Sign out
+          </button>
+        </header>
+        <main id="main" className="content-wrap">
+          <Outlet />
+        </main>
+        <footer className="app-footer">
+          <span>SlotZero · conflict-free scheduling</span>
+          <span>Times shown in {user.timezone}</span>
+        </footer>
+      </div>
+    </div>
+  )
+}

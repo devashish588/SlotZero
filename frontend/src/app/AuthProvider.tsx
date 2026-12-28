@@ -1,0 +1,55 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useMemo, type ReactNode } from 'react'
+import { ApiError, apiFetch, setCsrfToken } from '../api/client'
+import type { Me } from '../api/types'
+import { AuthContext, type AuthValue } from './auth-context'
+
+const ME_KEY = ['me'] as const
+
+async function fetchMe(): Promise<Me | null> {
+  try {
+    return await apiFetch<Me>('/auth/me')
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null
+    throw error
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
+  const query = useQuery({ queryKey: ME_KEY, queryFn: fetchMe, staleTime: 60_000 })
+  const me = query.data ?? null
+  setCsrfToken(me?.csrf_token ?? null)
+
+  const accept = useCallback(
+    (next: Me) => {
+      setCsrfToken(next.csrf_token)
+      queryClient.setQueryData(ME_KEY, next)
+      return next
+    },
+    [queryClient],
+  )
+
+  const value = useMemo<AuthValue>(
+    () => ({
+      me,
+      loading: query.isPending,
+      login: async (email, password) =>
+        accept(await apiFetch<Me>('/auth/login', { method: 'POST', body: { email, password } })),
+      register: async (input) => accept(await apiFetch<Me>('/auth/register', { method: 'POST', body: input })),
+      logout: async () => {
+        await apiFetch<void>('/auth/logout', { method: 'POST' }).catch(() => undefined)
+        setCsrfToken(null)
+        queryClient.clear()
+        queryClient.setQueryData(ME_KEY, null)
+      },
+      setTimezone: async (zone) =>
+        accept(await apiFetch<Me>('/me', { method: 'PATCH', body: { timezone: zone } })),
+    }),
+    [me, query.isPending, accept, queryClient],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+

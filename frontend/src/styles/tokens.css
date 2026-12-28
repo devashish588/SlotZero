@@ -1,0 +1,39 @@
+/* SlotZero design tokens: v1's navy-and-mint identity, at readable sizes. */
+:root {
+  --navy: #101b2d;
+  --navy-2: #17263d;
+  --navy-3: #23364e;
+  --ink: #18263a;
+  --ink-2: #42536a;
+  --muted: #5d6b7e; /* AA on white */
+  --line: #e3e8ee;
+  --paper: #f6f8fb;
+  --white: #ffffff;
+  --mint: #ddf5eb;
+  --mint-2: #eaf7ef;
+  --green: #13875e;
+  --green-dark: #0f704e;
+  --green-ink: #116c4b;
+  --lavender: #eee9ff;
+  --amber: #fff2df;
+  --amber-ink: #8a5a14;
+  --red: #b23b3b;
+  --red-bg: #fff0ef;
+  --blue-bg: #eef4ff;
+  --blue-ink: #3d5f99;
+  --focus: #2f9e72;
+
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'Manrope', 'DM Sans', system-ui, sans-serif;
+  --text-xs: 0.8125rem; /* 13px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 10px 28px rgba(28, 43, 65, 0.06);
+  --sidebar-w: 252px;
+}
