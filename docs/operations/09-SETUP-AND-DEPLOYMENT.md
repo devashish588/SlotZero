@@ -24,7 +24,8 @@ everything else to the Vite app on one domain. Required, by the user:
    Without it the rest of the app works and the chat says it's unavailable.
 
 **If a deployment fails within seconds**, check Root Directory: it must be empty (the repository
-root). Builds failed this way from the commit that removed `slotzero-mvp/`. The same code builds with
+root). Builds failed this way from the commit that removed `slotzero-mvp/`. Vercel's error was
+"Root Directory not found". The same code builds with
 `vercel build` from the root (checked 2026-12-28).
 
 **If the "Database migrations" job passes but its steps say "skipped"**, the `DATABASE_URL`
