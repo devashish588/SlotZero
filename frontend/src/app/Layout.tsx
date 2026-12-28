@@ -11,7 +11,11 @@ const NAV = {
     { to: '/patient/doctors', label: 'Find a doctor', icon: '⌕', end: false },
     { to: '/patient/appointments', label: 'My appointments', icon: '▦', end: false },
   ],
-  doctor: [{ to: '/doctor', label: 'Overview', icon: '▦', end: true }],
+  doctor: [
+    { to: '/doctor', label: 'Today', icon: '⌂', end: true },
+    { to: '/doctor/calendar', label: 'Calendar', icon: '▦', end: false },
+    { to: '/doctor/schedule', label: 'Hours and time off', icon: '◷', end: false },
+  ],
 } as const
 
 function initials(name: string): string {

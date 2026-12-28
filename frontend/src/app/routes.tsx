@@ -1,4 +1,6 @@
 import type { RouteObject } from 'react-router'
+import { CalendarPage } from '../features/doctor/CalendarPage'
+import { SchedulePage } from '../features/doctor/SchedulePage'
 import { DoctorHome } from '../features/doctor/DoctorHome'
 import { LoginPage } from '../features/auth/LoginPage'
 import { AppointmentPage } from '../features/patient/AppointmentPage'
@@ -34,7 +36,16 @@ export const appRoutes: RouteObject[] = [
   },
   {
     element: <RequireRole role="doctor" />,
-    children: [{ element: <AppLayout />, children: [{ path: '/doctor', element: <DoctorHome /> }] }],
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/doctor', element: <DoctorHome /> },
+          { path: '/doctor/calendar', element: <CalendarPage /> },
+          { path: '/doctor/schedule', element: <SchedulePage /> },
+        ],
+      },
+    ],
   },
   { path: '*', element: <NotFound /> },
 ]

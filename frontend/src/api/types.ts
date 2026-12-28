@@ -7,6 +7,11 @@ export type Slot = components['schemas']['SlotOut']
 export type SlotsResponse = components['schemas']['SlotsResponse']
 export type Appointment = components['schemas']['AppointmentOut']
 export type AppointmentEvent = components['schemas']['EventOut']
+export type HoursRange = components['schemas']['HoursRange']
+export type DoctorSettings = components['schemas']['DoctorSettings']
+export type Block = components['schemas']['BlockOut']
+export type CalendarResponse = components['schemas']['CalendarResponse']
+export type Conflict = components['schemas']['ConflictOut']
 export type Role = 'patient' | 'doctor'
 
 export const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York'] as const

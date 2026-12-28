@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from './client'
-import type { Appointment, AppointmentEvent, DoctorSummary, SlotsResponse } from './types'
+import type {
+  Appointment,
+  AppointmentEvent,
+  Block,
+  CalendarResponse,
+  DoctorSettings,
+  DoctorSummary,
+  SlotsResponse,
+} from './types'
 
 export interface DoctorFilters {
   name: string
@@ -64,7 +72,7 @@ export function useHistory(id: number) {
 function useRefreshBookings() {
   const queryClient = useQueryClient()
   return () => {
-    for (const key of ['slots', 'appointments', 'doctors']) {
+    for (const key of ['slots', 'appointments', 'doctors', 'calendar', 'blocks']) {
       void queryClient.invalidateQueries({ queryKey: [key] })
     }
   }
@@ -107,6 +115,94 @@ export function useReschedule(id: number) {
       apiFetch<Appointment>(`/appointments/${id}/reschedule`, {
         method: 'POST',
         body: { start_at: startAt },
+      }),
+    onSettled: refresh,
+  })
+}
+
+// --- Doctor ---------------------------------------------------------------------------
+
+export function useDoctorSettings() {
+  return useQuery({
+    queryKey: ['doctor-settings'],
+    queryFn: ({ signal }) => apiFetch<DoctorSettings>('/doctor/settings', { signal }),
+    refetchOnWindowFocus: false, // don't overwrite edits in progress
+  })
+}
+
+export function useSaveSettings() {
+  const queryClient = useQueryClient()
+  const refresh = useRefreshBookings()
+  return useMutation({
+    mutationFn: (body: DoctorSettings) =>
+      apiFetch<DoctorSettings>('/doctor/settings', { method: 'PUT', body }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['doctor-settings'], saved)
+      void queryClient.invalidateQueries({ queryKey: ['me'] }) // the zone may have changed
+      refresh()
+    },
+  })
+}
+
+export function useBlocks() {
+  return useQuery({
+    queryKey: ['blocks'],
+    queryFn: ({ signal }) => apiFetch<Block[]>('/doctor/blocks', { signal }),
+  })
+}
+
+export function useAddBlock() {
+  const refresh = useRefreshBookings()
+  return useMutation({
+    mutationFn: (body: { start_local: string; end_local: string; label: string }) =>
+      apiFetch<Block>('/doctor/blocks', { method: 'POST', body }),
+    onSuccess: refresh,
+  })
+}
+
+export function useDeleteBlock() {
+  const refresh = useRefreshBookings()
+  return useMutation({
+    mutationFn: (id: number) => apiFetch<void>(`/doctor/blocks/${id}`, { method: 'DELETE' }),
+    onSettled: refresh,
+  })
+}
+
+export function useCalendar(from: string, to: string) {
+  return useQuery({
+    queryKey: ['calendar', from, to],
+    queryFn: ({ signal }) =>
+      apiFetch<CalendarResponse>(`/doctor/calendar?from=${from}&to=${to}`, { signal }),
+    placeholderData: (previous) => previous,
+    refetchInterval: 15_000,
+  })
+}
+
+export function useMoveSlots(appointmentId: number, date: string) {
+  return useQuery({
+    queryKey: ['slots', 'move', appointmentId, date],
+    queryFn: ({ signal }) =>
+      apiFetch<SlotsResponse>(`/doctor/appointments/${appointmentId}/slots?date=${date}`, { signal }),
+    refetchInterval: 5000,
+  })
+}
+
+export function useDoctorCancel(id: number) {
+  const refresh = useRefreshBookings()
+  return useMutation({
+    mutationFn: (reason: string) =>
+      apiFetch<Appointment>(`/doctor/appointments/${id}/cancel`, { method: 'POST', body: { reason } }),
+    onSettled: refresh,
+  })
+}
+
+export function useDoctorMove(id: number) {
+  const refresh = useRefreshBookings()
+  return useMutation({
+    mutationFn: (input: { startAt: string; reason: string }) =>
+      apiFetch<Appointment>(`/doctor/appointments/${id}/reschedule`, {
+        method: 'POST',
+        body: { start_at: input.startAt, reason: input.reason },
       }),
     onSettled: refresh,
   })

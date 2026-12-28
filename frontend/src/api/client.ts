@@ -1,14 +1,19 @@
 /** Thin fetch wrapper for the SlotZero API: same-origin cookies, CSRF header, typed errors. */
 
+import type { Conflict } from './types'
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  /** Bookings standing in the way of a schedule change, when the server lists them. */
+  readonly conflicts: Conflict[]
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, conflicts: Conflict[] = []) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.conflicts = conflicts
   }
 }
 
@@ -49,11 +54,12 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
   if (response.status === 204) return undefined as T
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    const detail = (payload as { error?: { code?: string; message?: string } } | null)?.error
+    const detail = (payload as { error?: { code?: string; message?: string; conflicts?: Conflict[] } } | null)?.error
     throw new ApiError(
       response.status,
       detail?.code ?? `HTTP_${response.status}`,
       detail?.message ?? 'Something went wrong. Please try again.',
+      detail?.conflicts,
     )
   }
   return payload as T

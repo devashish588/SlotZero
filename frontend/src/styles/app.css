@@ -981,3 +981,222 @@ a.appointment-row:hover {
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(16, 27, 45, 0.15);
 }
+
+/* Doctor: schedule and calendar */
+button.appointment-row {
+  width: 100%;
+  text-align: left;
+}
+button.appointment-row:hover {
+  border-color: #79cba7;
+}
+.section-title.later {
+  margin-top: 24px;
+}
+.filter-bar select,
+.reason textarea,
+.hours-range input {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #d5dde6;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+.reason {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.reason textarea {
+  font-weight: 400;
+  resize: vertical;
+}
+.card .filter-bar {
+  margin-top: 14px;
+}
+.field-error {
+  color: var(--red);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.notice ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.notice a {
+  color: inherit;
+  font-weight: 700;
+}
+.hours-editor {
+  margin-bottom: 18px;
+}
+.hours-day {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.hours-day > strong,
+.hours-ranges > .muted {
+  line-height: 36px;
+}
+.hours-ranges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hours-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.week {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  --hour: 58px;
+}
+.week-hours {
+  padding-top: 41px;
+}
+.week-hours span {
+  display: block;
+  height: var(--hour);
+  padding: 2px 6px 0 0;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.week-day {
+  position: relative;
+  border-left: 1px solid var(--line);
+}
+.week-day h2 {
+  height: 41px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid var(--line);
+  font: 700 var(--text-xs) var(--font-body);
+}
+.week-day h2.today {
+  background: var(--green);
+  color: #fff;
+}
+.week-track {
+  position: relative;
+  height: calc(var(--hours) * var(--hour));
+  background: repeating-linear-gradient(#f1f4f7 0 1px, transparent 1px var(--hour)), #f8fafb;
+}
+.week-open,
+.week-block,
+.week-booking {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.week-open {
+  background: rgba(221, 245, 235, 0.55);
+}
+.week-block {
+  padding: 4px 6px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  background: repeating-linear-gradient(45deg, #dfe5ec 0 6px, #edf1f5 6px 12px);
+}
+.week-booking {
+  left: 3px;
+  right: 3px;
+  min-height: 22px;
+  padding: 3px 6px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid #61d5a2;
+  border-radius: 6px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: left;
+}
+.week-booking:hover {
+  background: var(--navy-3);
+}
+.week-empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  .hours-day {
+    grid-template-columns: 1fr auto;
+  }
+  .hours-ranges {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* The grid becomes a day-by-day list. */
+  .week {
+    display: block;
+    background: none;
+    border: 0;
+  }
+  .week-hours,
+  .week-open {
+    display: none;
+  }
+  .week-day {
+    margin-bottom: 12px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .week-day h2 {
+    place-items: center start;
+    padding: 0 14px;
+    font-size: var(--text-sm);
+  }
+  .week-track {
+    height: auto;
+    background: none;
+  }
+  .week-block,
+  .week-booking {
+    position: static;
+    display: block;
+    width: 100%;
+    height: auto !important;
+    min-height: 44px;
+    padding: 12px 14px;
+    border-radius: 0;
+    font-size: var(--text-sm);
+  }
+  .week-empty {
+    display: block;
+    padding: 10px 14px;
+  }
+}
+@media (max-width: 560px) {
+  .welcome-row {
+    flex-wrap: wrap;
+  }
+  .hours-range input {
+    flex: 1 1 110px;
+    min-width: 0;
+  }
+}

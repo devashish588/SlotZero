@@ -1,29 +1,10 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
-
-const PASSWORD = process.env.E2E_PASSWORD ?? 'demo-password-1'
-
-/** Weekdays only, a different week per scenario and device, so tests never share a slot. */
-function weekday(weeksAhead: number, project: string): string {
-  const date = new Date()
-  date.setUTCDate(date.getUTCDate() + weeksAhead * 7 + (project === 'phone' ? 35 : 0))
-  while (date.getUTCDay() !== 3) date.setUTCDate(date.getUTCDate() + 1) // Wednesday
-  return date.toISOString().slice(0, 10)
-}
+import { expect, test, type Page } from '@playwright/test'
+import { signIn, weekday } from './helpers.ts'
 
 const clock = (iso: string, zone: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
     new Date(iso),
   )
-
-async function signIn(browser: Browser, who: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage()
-  await page.goto('/login')
-  await page.getByLabel('Email').fill(`${who}@slotzero.demo`)
-  await page.getByLabel('Password').fill(PASSWORD)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/(patient|doctor)$/)
-  return page
-}
 
 async function openDoctor(page: Page, name: string, date: string): Promise<string> {
   await page.goto('/patient/doctors')

@@ -13,6 +13,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'off',
+    actionTimeout: 10_000,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
@@ -23,14 +24,14 @@ export default defineConfig({
       command: 'uv run uvicorn app.main:app --port 8000',
       cwd: '../backend',
       url: 'http://localhost:8000/api/health',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false, // a leftover server could be running old code
       env: { DATABASE_URL: databaseUrl, SLOTZERO_ENV: 'test', UV_SYSTEM_CERTS: '1' },
       timeout: 60_000,
     },
     {
       command: 'npm run build && npm run preview -- --strictPort',
       url: 'http://localhost:4173',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false, // a leftover server could be running old code
       timeout: 120_000,
     },
   ],

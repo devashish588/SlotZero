@@ -66,4 +66,6 @@ lands. "Implemented (v2)" means code and a passing automated test exist on this 
 | 05 Another patient's appointment | 404 with no data | `test_appointments_api.py`, `booking.spec.ts` | Implemented (v2, slice 2) |
 | 04.7 Useful states, plain errors, invalid input | One error body; loading, empty, error and confirm states | `test_app_basics.py`, `test_review_fixes.py`, page tests | Implemented for slices 1–2 |
 | 04.8 Usable on a phone | Responsive layout; next appointments first | e2e on a Pixel 7 profile | Implemented for patient pages |
-| 02 Doctor hours, appointment length, blocked time; 04.3 Doctor settings | Domain and database done | — | Pending (slice 3) |
+| 02 Doctor hours, several ranges; 15/30/60 minutes | `services/schedule.py`, `HoursEditor.tsx` | `test_doctor_api.py`, `hours.test.ts`, `doctor.spec.ts` | Implemented (v2, slice 3) |
+| 02 Blocked time; bookings never silently disappear | Clashing changes are refused and the bookings listed; doctor lock | `test_doctor_api.py`, `test_races.py` (bookings against an hours change), `doctor.spec.ts` | Implemented (v2, slice 3) |
+| 04.3 Doctors set hours, length and blocks; see only their own bookings | `/api/v1/doctor/*`, calendar and today pages | `test_doctor_api.py`, `doctor.test.tsx` | Implemented (v2, slice 3) |

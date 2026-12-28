@@ -58,3 +58,14 @@ export function isIsoDate(value: string | null): value is string {
 export function zoneCity(zone: string): string {
   return (zone.split('/').pop() ?? zone).replace(/_/g, ' ')
 }
+
+/** Minutes after local midnight, for placing things on a calendar. */
+export function minutesInZone(iso: string, zone: string): number {
+  const [hours = 0, minutes = 0] = formatInZone(iso, zone, 'time').split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+export function mondayOf(isoDate: string): string {
+  const weekday = new Date(`${isoDate}T00:00:00Z`).getUTCDay()
+  return addDays(isoDate, -((weekday + 6) % 7))
+}
