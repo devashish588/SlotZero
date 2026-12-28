@@ -52,6 +52,7 @@
 - Slice 2 (patient booking) done: doctor search, live slots, race-safe booking, cancel, reschedule, history, doctor's bookings list. [Load test](verification/V2-LOAD-TEST.md): 50 simultaneous requests, exactly 1 booking.
 - Slice 3 (doctor) done: weekly hours, time off, week calendar, cancel or move a booking with a reason.
 - Slice 4 (shared) done: notification bell, next-appointment card in three zones, `.ics` download, clock-change notes.
+- Slice 5 (demo) done: private 24-hour sandboxes behind "Try the demo", person switcher, and a race demo (20 real simultaneous bookings, one winner).
 - Plans: [`docs/superpowers/plans/`](superpowers/plans/). Traceability: v2 section of [13-REQUIREMENTS-TRACEABILITY.md](product/13-REQUIREMENTS-TRACEABILITY.md).
 
 ## Current implementation snapshot (v1)

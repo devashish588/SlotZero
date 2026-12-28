@@ -9,13 +9,15 @@ import { ErrorState, PageLoader } from '../../components/States'
 import { TimePair } from '../../components/TimePair'
 import { useToast } from '../../components/toast-context'
 import { isIsoDate, todayIn } from '../../lib/time'
+import { RacePanel } from '../demo/RacePanel'
 import { SlotPicker } from './SlotPicker'
 
 const SLOT_GONE = ['SLOT_TAKEN', 'SLOT_UNAVAILABLE']
 
 export function DoctorBookingPage() {
   const doctorId = Number(useParams().id)
-  const zone = useAuth().me?.user.timezone ?? 'UTC'
+  const user = useAuth().me?.user
+  const zone = user?.timezone ?? 'UTC'
   const [params, setParams] = useSearchParams()
   const requested = params.get('date')
   const date = isIsoDate(requested) ? requested : todayIn(zone)
@@ -97,6 +99,7 @@ export function DoctorBookingPage() {
           }}
         />
       </section>
+      {user?.is_demo && <RacePanel doctorId={doctorId} doctorName={d.full_name} zone={zone} />}
       {pending && (
         <ConfirmDialog
           title={`Book ${d.full_name}?`}

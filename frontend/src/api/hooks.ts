@@ -9,6 +9,7 @@ import type {
   DoctorSettings,
   DoctorSummary,
   NotificationsResponse,
+  RaceResponse,
   SlotsResponse,
 } from './types'
 
@@ -150,6 +151,16 @@ export function useClockChanges(zone: string, from: string, to: string) {
         { signal },
       ),
     staleTime: Infinity,
+  })
+}
+
+/** Demo only: 20 simultaneous bookings for one slot. */
+export function useRace() {
+  const refresh = useRefreshBookings()
+  return useMutation({
+    mutationFn: (doctorId: number) =>
+      apiFetch<RaceResponse>('/demo/race', { method: 'POST', body: { doctor_id: doctorId } }),
+    onSettled: refresh,
   })
 }
 

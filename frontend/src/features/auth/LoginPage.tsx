@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
+import type { Me } from '../../api/types'
 import { useAuth } from '../../app/auth-context'
 import { homeFor } from '../../app/homeFor'
 import { PageLoader } from '../../components/States'
+import { TryAs } from '../demo/TryAs'
 import { AuthLayout } from './AuthLayout'
 
 export function LoginPage() {
-  const { me, loading, login } = useAuth()
+  const { me, loading, login, enterDemo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -18,12 +20,11 @@ export function LoginPage() {
   if (loading) return <PageLoader />
   if (me && !submitting) return <Navigate to={homeFor(me.user.role)} replace />
 
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault()
+  const signIn = async (attempt: () => Promise<Me>) => {
     setError(null)
     setSubmitting(true)
     try {
-      const next = await login(email, password)
+      const next = await attempt()
       const from = (location.state as { from?: string } | null)?.from
       const home = homeFor(next.user.role)
       navigate(from && from.startsWith(home) ? from : home, { replace: true })
@@ -47,7 +48,12 @@ export function LoginPage() {
             <div className="notice-body">{error}</div>
           </div>
         )}
-        <form className="form-stack" onSubmit={onSubmit} noValidate>
+        <TryAs busy={submitting} onPick={(persona) => void signIn(() => enterDemo(persona))} />
+        <p className="or">or sign in with an account</p>
+        <form className="form-stack" onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            void signIn(() => login(email, password))
+          }} noValidate>
           <label>
             Email
             <input

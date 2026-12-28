@@ -14,7 +14,7 @@ from app.core.config import Settings
 
 
 def make_engine(settings: Settings) -> Engine:
-    kwargs: dict[str, Any] = {"pool_pre_ping": True}
+    kwargs: dict[str, Any] = {"pool_pre_ping": True, "pool_size": 10, "max_overflow": 20}
     if settings.serverless:
         # Serverless functions shouldn't hold pools; Neon's pooler (PgBouncer, transaction
         # mode) also can't keep server-side prepared statements.

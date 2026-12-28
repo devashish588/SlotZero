@@ -4,6 +4,7 @@ import { Brand } from '../components/Brand'
 import { NotificationBell } from '../components/NotificationBell'
 import { useToast } from '../components/toast-context'
 import { DemoBanner } from '../components/DemoBanner'
+import { PersonSwitcher } from '../features/demo/PersonSwitcher'
 import { useAuth } from './auth-context'
 
 const NAV = {
@@ -68,6 +69,7 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <PersonSwitcher />
           <div className="profile-mini">
             <div className="avatar" aria-hidden="true">
               {initials(user.full_name)}

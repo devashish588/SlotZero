@@ -30,6 +30,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  /** Drop every cached response except "me", so one person's data never shows for another. */
+  const forgetOthers = useCallback(
+    () => queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME_KEY[0] }),
+    [queryClient],
+  )
+
   const value = useMemo<AuthValue>(
     () => ({
       me,
@@ -37,6 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login: async (email, password) =>
         accept(await apiFetch<Me>('/auth/login', { method: 'POST', body: { email, password } })),
       register: async (input) => accept(await apiFetch<Me>('/auth/register', { method: 'POST', body: input })),
+      enterDemo: async (persona) => {
+        const next = await apiFetch<Me>('/demo/sessions', { method: 'POST', body: { persona } })
+        accept(next)
+        forgetOthers()
+        return next
+      },
       logout: async () => {
         try {
           await apiFetch<void>('/auth/logout', { method: 'POST' })
@@ -48,12 +60,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Keep the observed "me" query (clear() would detach it and leave the old user on
         // screen); set it to signed-out and drop every other cached response.
         queryClient.setQueryData(ME_KEY, null)
-        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME_KEY[0] })
+        forgetOthers()
       },
       setTimezone: async (zone) =>
         accept(await apiFetch<Me>('/me', { method: 'PATCH', body: { timezone: zone } })),
     }),
-    [me, query.isPending, accept, queryClient],
+    [me, query.isPending, accept, forgetOthers, queryClient],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

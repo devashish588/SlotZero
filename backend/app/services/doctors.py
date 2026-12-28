@@ -71,7 +71,7 @@ def open_slots(
     )
 
 
-def _next_available(
+def next_available(
     db: Session, viewer: AuthUser, doctor: DoctorRow, now: datetime
 ) -> datetime | None:
     today = patient_today(viewer, now)
@@ -129,5 +129,5 @@ def search(
             )
             if count == 0:
                 continue
-        results.append(DoctorSummaryRow(doctor, _next_available(db, viewer, doctor, now), count))
+        results.append(DoctorSummaryRow(doctor, next_available(db, viewer, doctor, now), count))
     return results
