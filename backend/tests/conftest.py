@@ -6,12 +6,16 @@ import os
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
 
 from app.core.clock import FixedClock
 from app.core.config import Settings, _normalize_db_url
@@ -85,3 +89,32 @@ def db(session_factory: sessionmaker[Session]) -> Iterator[Session]:
 @pytest.fixture
 def clock() -> FixedClock:
     return FixedClock(MONDAY_8AM)
+
+
+@pytest.fixture
+def client(
+    test_settings: Settings, session_factory: sessionmaker[Session], clock: FixedClock
+) -> Iterator[TestClient]:
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with TestClient(create_app(settings=test_settings, clock=clock)) as test_client:
+        yield test_client
+
+
+def signup(
+    client: TestClient,
+    *,
+    email: str = "asha@test.dev",
+    timezone: str = "Asia/Kolkata",
+    full_name: str = "Asha Verma",
+    password: str = "password-123",
+) -> str:
+    """Register (which signs in) and return the CSRF token."""
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": full_name, "email": email, "password": password, "timezone": timezone},
+    )
+    assert response.status_code == 201, response.text
+    return str(response.json()["csrf_token"])
