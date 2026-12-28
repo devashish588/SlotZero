@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.db.models import Doctor, User, WeeklyHour
 from app.domain.scheduling import TimeRange, WeeklyHours
 
@@ -22,13 +23,13 @@ def make_patient(
     email: str = "asha@test.dev",
     zone: str = "Asia/Kolkata",
     full_name: str = "Asha Verma",
-    password_hash: str = "!",
+    password: str | None = None,
     sandbox_id: UUID | None = None,
 ) -> User:
     user = User(
         full_name=full_name,
         email=email,
-        password_hash=password_hash,
+        password_hash=hash_password(password) if password else "!",
         role="patient",
         timezone=zone,
         sandbox_id=sandbox_id,
@@ -48,13 +49,13 @@ def make_doctor(
     specialization: str = "General Practitioner",
     minutes: int = 30,
     hours: WeeklyHours | None = None,
-    password_hash: str = "!",
+    password: str | None = None,
     sandbox_id: UUID | None = None,
 ) -> User:
     user = User(
         full_name=full_name,
         email=email,
-        password_hash=password_hash,
+        password_hash=hash_password(password) if password else "!",
         role="doctor",
         timezone=zone,
         sandbox_id=sandbox_id,
