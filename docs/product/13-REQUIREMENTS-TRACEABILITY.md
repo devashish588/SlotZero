@@ -43,3 +43,22 @@ broader authorization/configuration cases.
 - A real public deployment was not performed.
 - The participant brief is the reference for challenge requirements; the source code is the reference for current implementation behaviour.
 - Phase 4 resolves the patient-local date-filter caveat; Phase 5 adds browser evidence. See `PHASE-5-VERIFICATION.md` for scope, remaining environment/demo-auth gates and the Phase 6 checklist.
+
+
+## v2 traceability (in progress)
+
+Source of requirements: [00-CHALLENGE-BRIEF.md](00-CHALLENGE-BRIEF.md). Updated as each slice
+lands. "Implemented (v2)" means code and a passing automated test exist on this branch.
+
+| Brief item | v2 implementation | Evidence | Status |
+|---|---|---|---|
+| 04.1 Login, separate dashboards, roles on the server | `/api/v1/auth/*`, `require role` deps, React role guards | `test_auth_api.py`, `test_roles.py`, `LoginPage.test.tsx`, e2e smoke | Implemented (v2, slice 1) |
+| 02 Conflicts: no overlap, adjacency allowed | `appointments_no_overlap` exclusion constraint; `overlaps()` half-open | `test_schema_constraints.py` (23P01, adjacency, cancelled, other doctor) | Database layer done; booking API in slice 2 |
+| 02 Repeated requests | `UNIQUE (patient_id, idempotency_key)` | `test_idempotency_key_unique_per_patient` | Database layer done; API in slice 2 |
+| 02 Appointment length 15/30/60, slot fits hours | `generate_slots`, `DURATIONS`, DB check | `test_scheduling.py`, Hypothesis property test, DB check test | Domain done; API in slices 2–3 |
+| 02 Doctor hours with several ranges | `validate_weekly_hours` | `test_scheduling.py` | Domain done; editor in slice 3 |
+| 03 Three IANA zones, UTC storage, DST gaps/folds rejected | `domain/zones.py`, `timestamptz`, zone CHECK | `test_zones.py`, DST slot tests | Domain done; display in slices 2–4 |
+| 02 Cancellation cutoff 2 h | `patient_can_change` | `test_policies.py` | Domain done; API in slice 2 |
+| 04.7 Plain-language errors, invalid input never crashes | one error body; 422/401/403/404/429 handlers | `test_app_basics.py` | Implemented (v2, slice 1) |
+| 04.8 Usable on a phone | responsive shell | e2e smoke on Pixel 7 profile | Shell only; pages in later slices |
+| 02 Blocked time, 02 History, 04.2–04.6 | — | — | Pending (slices 2–3) |

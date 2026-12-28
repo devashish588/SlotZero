@@ -46,7 +46,12 @@
 4. When code changes, update the affected document and the traceability matrix in the same task.
 5. Never mark a test or deployment verified without running it and recording the environment and result.
 
-## Current implementation snapshot
+## v2 snapshot (in progress)
+
+- Slice 1 (foundation) done: `backend/` FastAPI + PostgreSQL with the no-overlap exclusion constraint, strict IANA domain engine, auth API (sessions, CSRF, rate limits, security headers), seed data; `frontend/` React + TypeScript shell with sign-in; Docker Compose; CI (lint, types, tests, audits, e2e).
+- Plans: [`docs/superpowers/plans/`](superpowers/plans/). Traceability: v2 section of [13-REQUIREMENTS-TRACEABILITY.md](product/13-REQUIREMENTS-TRACEABILITY.md).
+
+## Current implementation snapshot (v1)
 
 - Server-rendered FastAPI application using Jinja2 templates and vanilla JavaScript/CSS.
 - SQLite persistence, WAL mode, immediate write transactions, overlap triggers and idempotency uniqueness.

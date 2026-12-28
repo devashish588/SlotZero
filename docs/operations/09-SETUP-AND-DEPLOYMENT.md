@@ -1,5 +1,30 @@
 # SlotZero — Setup and Deployment Runbook
 
+## v2 setup (React + FastAPI + PostgreSQL) — 2026-12-28
+
+**Local, one command:** `docker compose up` (Postgres 16, API on :8000 with migrations and seed,
+Vite dev server on :5173). Verified on 2026-12-28 for `db` + `backend` (migrate, seed, health,
+login). The `frontend` container wasn't exercised in the build sandbox because it can't reach npm
+from inside containers there; `npm run dev` on the host was verified.
+
+**Without Docker:** see `backend/README.md` (`scripts/local_pg.sh start`, `alembic upgrade head`,
+`python -m scripts.seed`, `uvicorn`), then `cd frontend && npm ci && npm run dev`.
+
+**Tests:** backend `uv run pytest` (needs `TEST_DATABASE_URL`), frontend `npm test`,
+end-to-end `npm run e2e` (starts uvicorn and `vite preview`; needs `E2E_DATABASE_URL`).
+
+**Deployment (Vercel Services + Neon):** `vercel.json` routes `/api/*` to the FastAPI service and
+everything else to the Vite app on one domain. Required, by the user:
+
+1. Create a Neon Postgres database (Vercel → Storage), so `DATABASE_URL` is set for Preview.
+2. Add the same `DATABASE_URL` as a GitHub Actions secret; `.github/workflows/db.yml` then
+   migrates on push (and seeds on manual run).
+3. Set the Vercel project's Root Directory to the repository root.
+
+Status: **not yet deployed or verified** — pending those steps.
+
+---
+
 ## Phase 5 release gate — 2026-10-31
 
 Local suite and Chromium workflows pass; **public deployment remains BLOCKED**.

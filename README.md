@@ -1,6 +1,23 @@
 # SlotZero — MedaVida
 
-Conflict-free doctor appointment scheduling for the MedaVida AI SDE Intern challenge. The official participant brief remains authoritative; its original file is absent and summaries need reconciliation.
+Conflict-free doctor appointment scheduling for the MedaVida AI SDE Intern challenge.
+
+> **v2 is being built on this branch** (React + TypeScript frontend, FastAPI + PostgreSQL
+> backend, CI, AI booking assistant). Plan: [v2 PRD](docs/product/16-PRD-SLOTZERO-V2.md).
+> The judged hackathon version is unchanged on `master` and lives in `slotzero-mvp/` until v2
+> reaches parity. The brief's rules are restated in
+> [00-CHALLENGE-BRIEF.md](docs/product/00-CHALLENGE-BRIEF.md).
+
+## v2 quick start
+
+```bash
+docker compose up        # Postgres + API (:8000) + web app (:5173), seeded demo accounts
+```
+
+Demo accounts: `meera|alex|asha|sam@slotzero.demo`, password `demo-password-1` (fictional data).
+Without Docker, see [backend/README.md](backend/README.md) and run `npm run dev` in `frontend/`.
+
+## v1 (hackathon submission)
 
 **FastAPI + Jinja2 + SQLite + vanilla JavaScript/CSS.** Features include patient registration, role-specific dashboards, doctor schedules/timezones/blocks, doctor search, dynamic availability, booking, cancellation, atomic rescheduling and appointment audit history.
 
@@ -27,7 +44,9 @@ Enforce roles, ownership and authenticated mutation CSRF on the server. Store UT
 - [Legacy design references](design-system/README.md)
 
 ```text
-slotzero-mvp/     App, README, templates, static, six test files, scripts and config
+backend/          v2 API: FastAPI + PostgreSQL (see backend/README.md)
+frontend/         v2 web app: React + TypeScript + Vite
+slotzero-mvp/     v1 app (hackathon submission), README, templates, static, tests
 docs/
   INDEX.md       Canonical documentation navigation
   product/       Requirements, flows, user/demo guides and traceability
