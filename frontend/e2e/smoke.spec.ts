@@ -12,7 +12,8 @@ test('a seeded patient signs in, sees their home page, and signs out', async ({ 
 
   await expect(page).toHaveURL(/\/patient$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Asha')
-  await expect(page.getByText('Asia/Kolkata').first()).toBeVisible()
+  await expect(page.getByLabel('Your time zone')).toBeVisible()
+  await expect(page.getByLabel('Your time zone')).toHaveValue('Asia/Kolkata')
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login$/)
