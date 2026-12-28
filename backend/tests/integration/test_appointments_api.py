@@ -146,3 +146,52 @@ def test_cancel_reschedule_history_and_past_list(
     assert client.get("/api/v1/appointments", params={"when": "upcoming"}).json() == []
     past = client.get("/api/v1/appointments", params={"when": "past"}).json()
     assert [a["status"] for a in past] == ["cancelled"]
+
+
+# --- from the slice 2-3 review --------------------------------------------------------
+
+
+@pytest.mark.parametrize("start", ["9999-12-31T23:59:59Z", "0001-01-01T00:00:00+05:30"])
+def test_extreme_booking_times_are_422(client: TestClient, meera: int, start: str) -> None:
+    csrf = register(client, "asha@test.dev", "Asia/Kolkata", "Asha Verma")
+    assert book(client, csrf, meera, start).status_code == 422
+    assert book(client, csrf, 10**20, SLOT).status_code == 422
+    for path in ("/doctors?available_on=0001-01-01", f"/doctors/{meera}/slots?date=0001-01-01"):
+        assert client.get(f"/api/v1{path}").status_code == 422
+
+
+def test_patient_cannot_hold_two_overlapping_appointments(
+    client: TestClient, meera: int, db: Session
+) -> None:
+    alex = make_doctor(db, email="alex@test.dev", full_name="Dr. Alex Morgan").id
+    db.commit()
+    csrf = register(client, "asha@test.dev", "Asia/Kolkata", "Asha Verma")
+    assert book(client, csrf, meera, SLOT).status_code == 201
+    clash = book(client, csrf, alex, SLOT, key="k2")
+    assert clash.status_code == 409 and clash.json()["error"]["code"] == "PATIENT_BUSY"
+    assert "Dr. Meera Sharma" in clash.json()["error"]["message"]
+    later = book(client, csrf, alex, LATER, key="k3")
+    assert later.status_code == 201
+    move = client.post(
+        f"/api/v1/appointments/{later.json()['id']}/reschedule",
+        json={"start_at": SLOT},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert move.status_code == 409 and move.json()["error"]["code"] == "PATIENT_BUSY"
+
+
+def test_replaying_a_cancelled_booking_is_not_a_confirmation(
+    client: TestClient, meera: int
+) -> None:
+    csrf = register(client, "asha@test.dev", "Asia/Kolkata", "Asha Verma")
+    appt_id = book(client, csrf, meera, SLOT).json()["id"]
+    client.post(f"/api/v1/appointments/{appt_id}/cancel", headers={"X-CSRF-Token": csrf})
+    replay = book(client, csrf, meera, SLOT)
+    assert replay.status_code == 409
+    assert replay.json()["error"]["code"] == "BOOKING_CANCELLED"
+
+
+def test_search_treats_wildcards_as_text(client: TestClient, meera: int) -> None:
+    register(client, "asha@test.dev", "Asia/Kolkata", "Asha Verma")
+    for text in ("%", "_", "\\"):
+        assert client.get("/api/v1/doctors", params={"name": text}).json() == []

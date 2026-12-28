@@ -274,7 +274,9 @@ def test_doctor_moves_a_booking_to_an_open_slot(doc: Doc) -> None:
 
 def test_doctor_move_onto_a_taken_slot_keeps_the_original(doc: Doc) -> None:
     appt_id = doc.book()
-    doc.book(TUE_10 + timedelta(hours=1))
+    sam = make_patient(doc.db, email="sam@test.dev", full_name="Sam Taylor")
+    make_appointment(doc.db, doctor=doc.meera, patient=sam, start=TUE_10 + timedelta(hours=1))
+    doc.db.commit()
     response = doc.send(
         "POST",
         f"/doctor/appointments/{appt_id}/reschedule",
@@ -283,3 +285,57 @@ def test_doctor_move_onto_a_taken_slot_keeps_the_original(doc: Doc) -> None:
     assert response.status_code == 409 and error(response)["code"] == "SLOT_TAKEN"
     original = doc.send("GET", f"/appointments/{appt_id}").json()
     assert (original["start_at"], original["status"]) == ("2027-01-12T10:00:00Z", "confirmed")
+
+
+# --- from the slice 2-3 review --------------------------------------------------------
+
+
+def test_moving_keeps_the_booked_length(doc: Doc) -> None:
+    appt_id = doc.book()  # 30 minutes
+    assert doc.save(WEEK, minutes=15).status_code == 200
+    base = f"/doctor/appointments/{appt_id}"
+    slots = doc.send("GET", f"{base}/slots?date=2027-01-12").json()["slots"]
+    assert "2027-01-12T14:15:00Z" not in {s["start_at"] for s in slots}  # a 30-minute grid
+    move = {"start_at": "2027-01-12T14:00:00Z", "reason": "Clinic moved"}
+    moved = doc.send("POST", f"{base}/reschedule", move).json()
+    assert moved["end_at"] == "2027-01-12T14:30:00Z"
+    last = doc.send("GET", f"/appointments/{appt_id}/history").json()[-1]
+    assert (last["action"], last["reason"]) == ("rescheduled", "Clinic moved")
+
+
+def test_changing_zone_keeps_time_off_on_the_same_local_day(doc: Doc) -> None:
+    assert doc.block("2027-01-12T00:00", "2027-01-13T00:00", "Holiday").status_code == 201
+    assert doc.save(WEEK, zone="America/New_York").status_code == 200
+    block = doc.send("GET", "/doctor/blocks").json()[0]
+    assert (block["start_at"], block["end_at"]) == ("2027-01-12T05:00:00Z", "2027-01-13T05:00:00Z")
+
+
+def test_zone_change_that_moves_time_off_onto_a_booking_is_refused(doc: Doc) -> None:
+    appt_id = doc.book(TUE_10 + timedelta(hours=5))  # 15:00 London, 10:00 New York
+    assert doc.block("2027-01-12T10:00", "2027-01-12T11:00").status_code == 201
+    response = doc.save(WEEK, zone="America/New_York")
+    assert response.status_code == 409
+    assert [c["id"] for c in error(response)["conflicts"]] == [appt_id]
+
+
+def test_move_dates_stop_at_the_booking_horizon(doc: Doc) -> None:
+    path = f"/doctor/appointments/{doc.book()}/slots?date=2027-05-11"
+    assert doc.send("GET", path).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/doctor/calendar?from=9999-12-31&to=9999-12-31",
+        "/doctor/calendar?from=0001-01-01&to=0001-01-02",
+        "/appointments/99999999999999999999",
+        "/doctor/appointments/99999999999999999999/slots?date=2027-01-12",
+    ],
+)
+def test_extreme_values_are_refused_not_crashes(doc: Doc, path: str) -> None:
+    assert doc.send("GET", path).status_code in (404, 422)
+
+
+def test_extreme_block_dates_are_refused(doc: Doc) -> None:
+    assert doc.block("9999-12-31T00:00", "9999-12-31T23:59").status_code == 422
+    assert doc.send("DELETE", f"/doctor/blocks/{10**20}").status_code in (404, 422)

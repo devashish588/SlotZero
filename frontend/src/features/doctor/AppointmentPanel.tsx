@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useDoctorCancel, useDoctorMove, useMoveSlots } from '../../api/hooks'
-import type { Appointment } from '../../api/types'
+import { MAX_DAYS_AHEAD, type Appointment } from '../../api/types'
+import { HistoryList } from '../../components/HistoryList'
 import { ErrorState } from '../../components/States'
 import { useToast } from '../../components/toast-context'
-import { dayInZone, formatInZone, todayIn, zoneCity } from '../../lib/time'
+import { addDays, dayInZone, formatInZone, minutesBetween, todayIn, zoneCity } from '../../lib/time'
 
 const MIN_REASON = 3
 
@@ -59,11 +60,14 @@ export function AppointmentPanel({ appointment: a, zone, onClose }: Props) {
       <h2 id={titleId}>{a.patient.full_name}</h2>
       <div className="time-pair">
         <strong>{formatInZone(a.start_at, zone, 'datetime')}</strong>
-        <span>Your time · {zone}</span>
+        <span>
+          Your time · {zone} · {minutesBetween(a.start_at, a.end_at)} minutes
+        </span>
         <small>
           Patient's time: {formatInZone(a.start_at, a.patient.timezone, 'datetime')} {zoneCity(a.patient.timezone)}
         </small>
       </div>
+      {mode === 'view' && <HistoryList appointmentId={a.id} zone={zone} />}
       {mode === 'move' && (
         <MoveTimes appointment={a} zone={zone} date={date} onDate={setDate} value={startAt} onChange={setStartAt} />
       )}
@@ -135,6 +139,7 @@ function MoveTimes({
         <input
           type="date"
           min={todayIn(zone)}
+          max={addDays(todayIn(zone), MAX_DAYS_AHEAD)}
           value={date}
           onChange={(e) => {
             if (!e.target.value) return

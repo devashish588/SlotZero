@@ -22,7 +22,7 @@ from app.db.models import Appointment, User
 from app.domain.scheduling import TimeRange
 from app.services import booking, schedule
 from app.services.auth import AuthUser
-from tests.factories import as_auth, make_doctor, make_patient
+from tests.factories import as_auth, make_appointment, make_doctor, make_patient
 
 SLOT = datetime(2027, 1, 12, 10, 0, tzinfo=UTC)  # Tue 10:00 London, an open slot
 N = 50
@@ -201,3 +201,131 @@ def test_bookings_racing_an_hours_change_never_end_up_outside_hours(
     # Either the change went first and nobody got a morning, or bookings won and it was refused.
     assert saved == (booked == 0)
     assert confirmed_count(db, doctor_id) == booked
+
+
+@pytest.mark.parametrize(
+    ("zone", "minutes"), [("America/New_York", 30), ("Europe/London", 60)], ids=["zone", "length"]
+)
+def test_booking_that_waits_for_a_settings_change_uses_the_new_settings(
+    db: Session, clock: FixedClock, wide_factory: sessionmaker[Session], zone: str, minutes: int
+) -> None:
+    doctor_id, patients = setup_people(db, 1)
+    meera = as_auth(db.get_one(User, doctor_id))
+    weekdays = {d: [TimeRange(time(9, 0), time(17, 0))] for d in range(5)}
+    outcome: list[object] = []
+
+    def book_it() -> None:
+        try:
+            with unit_of_work(wide_factory) as session:
+                appt = booking.book(
+                    session,
+                    patient=patients[0],
+                    doctor_id=doctor_id,
+                    start_at=SLOT,  # 10:00 London, 05:00 New York
+                    idempotency_key="waits",
+                    now=clock.now(),
+                ).appointment
+                outcome.append(appt.end_at - appt.start_at)
+        except AppError as exc:
+            outcome.append(exc.code)
+
+    with unit_of_work(wide_factory) as holder:
+        new = schedule.Settings(zone, minutes, weekdays)
+        schedule.update_settings(holder, doctor=meera, new=new, now=clock.now())
+        thread = threading.Thread(target=book_it)
+        thread.start()
+        wait_for_blocked_lock(db)
+    thread.join(timeout=20)
+
+    assert outcome == (["SLOT_UNAVAILABLE"] if minutes == 30 else [timedelta(minutes=60)])
+
+
+def wait_for_blocked_lock(db: Session) -> None:
+    for _ in range(200):
+        waiting = db.scalar(
+            text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")
+        )
+        if waiting:
+            return
+        threading.Event().wait(0.02)
+    raise AssertionError("nobody waited for the doctor's lock")
+
+
+@pytest.mark.parametrize("move", [False, True], ids=["book", "move"])
+def test_a_booking_waits_for_a_block_and_then_respects_it(
+    db: Session, clock: FixedClock, wide_factory: sessionmaker[Session], move: bool
+) -> None:
+    doctor_id, patients = setup_people(db, 1)
+    meera_user = db.get_one(User, doctor_id)
+    meera = as_auth(meera_user)
+    existing = make_appointment(
+        db,
+        doctor=meera_user,
+        patient=db.get_one(User, patients[0].id),
+        start=SLOT + timedelta(days=1),
+    )
+    db.commit()
+    codes: list[str] = []
+
+    def act() -> None:
+        try:
+            with unit_of_work(wide_factory) as session:
+                if move:
+                    booking.reschedule_by_patient(
+                        session,
+                        patient=patients[0],
+                        appointment_id=existing.id,
+                        new_start_at=SLOT,
+                        now=clock.now(),
+                    )
+                else:
+                    booking.book(
+                        session,
+                        patient=patients[0],
+                        doctor_id=doctor_id,
+                        start_at=SLOT,
+                        idempotency_key="b",
+                        now=clock.now(),
+                    )
+                codes.append("ok")
+        except AppError as exc:
+            codes.append(exc.code)
+
+    with unit_of_work(wide_factory) as holder:
+        schedule.create_block(
+            holder,
+            doctor=meera,
+            start_local=datetime(2027, 1, 12, 9),
+            end_local=datetime(2027, 1, 12, 12),
+            label="",
+            now=clock.now(),
+        )
+        thread = threading.Thread(target=act)
+        thread.start()
+        wait_for_blocked_lock(db)
+    thread.join(timeout=20)
+    assert codes == ["SLOT_UNAVAILABLE"]
+
+
+def test_one_patient_cannot_win_two_doctors_at_once(
+    db: Session, clock: FixedClock, wide_factory: sessionmaker[Session]
+) -> None:
+    _, patients = setup_people(db, 1)
+    doctors = [make_doctor(db, email=f"d{i}@test.dev").id for i in range(10)]
+    db.commit()
+
+    def attempt(i: int) -> str:
+        with unit_of_work(wide_factory) as session:
+            booking.book(
+                session,
+                patient=patients[0],
+                doctor_id=doctors[i],
+                start_at=SLOT,
+                idempotency_key=f"d{i}",
+                now=clock.now(),
+            )
+            return "ok"
+
+    results = run_parallel(10, attempt)
+    assert results.count("ok") == 1
+    assert {r.code for r in results if isinstance(r, AppError)} == {"PATIENT_BUSY"}

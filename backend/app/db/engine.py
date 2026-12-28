@@ -40,6 +40,13 @@ def unit_of_work(factory: sessionmaker[Session]) -> Iterator[Session]:
         session.close()
 
 
+def lock_patient(session: Session, patient_id: int) -> None:
+    """Serialize one patient's bookings across doctors. Always taken after lock_doctor, never
+    before it, so the two kinds of lock can't deadlock. (The two-argument form is a separate
+    key space, so patient ids never collide with doctor ids.)"""
+    session.execute(text("SELECT pg_advisory_xact_lock(1, :id)"), {"id": patient_id})
+
+
 def lock_doctor(session: Session, doctor_id: int) -> None:
     """Serialize every write to one doctor's calendar until the transaction ends."""
     session.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": doctor_id})

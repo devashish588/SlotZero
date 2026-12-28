@@ -1,40 +1,19 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useAppointment, useCancel, useHistory } from '../../api/hooks'
-import type { AppointmentEvent } from '../../api/types'
+import { useAppointment, useCancel } from '../../api/hooks'
 import { useAuth } from '../../app/auth-context'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { HistoryList } from '../../components/HistoryList'
 import { ErrorState, PageLoader } from '../../components/States'
 import { StatusPill } from '../../components/StatusPill'
 import { TimePair } from '../../components/TimePair'
 import { useToast } from '../../components/toast-context'
 import { formatInZone } from '../../lib/time'
 
-const VERBS = { booked: 'Booked', cancelled: 'Cancelled', rescheduled: 'Moved' } as const
-
-function HistoryItem({ event, zone }: { event: AppointmentEvent; zone: string }) {
-  const at = (iso: string) => formatInZone(iso, zone, 'datetime')
-  return (
-    <li>
-      <strong>
-        {VERBS[event.action]} by {event.actor_name}
-      </strong>
-      <span>{at(event.created_at)}</span>
-      {event.action === 'rescheduled' && event.old_start_at && event.new_start_at && (
-        <span>
-          From {at(event.old_start_at)} to {at(event.new_start_at)}
-        </span>
-      )}
-      {event.reason && <span>Reason: {event.reason}</span>}
-    </li>
-  )
-}
-
 export function AppointmentPage() {
   const id = Number(useParams().id)
   const zone = useAuth().me?.user.timezone ?? 'UTC'
   const appointment = useAppointment(id)
-  const history = useHistory(id)
   const cancel = useCancel(id)
   const showToast = useToast()
   const [confirming, setConfirming] = useState(false)
@@ -68,7 +47,7 @@ export function AppointmentPage() {
           </div>
           <StatusPill status={a.status} />
         </div>
-        <TimePair iso={a.start_at} zone={zone} otherZone={a.doctor.timezone} otherLabel="Doctor's time" />
+        <TimePair iso={a.start_at} endIso={a.end_at} zone={zone} otherZone={a.doctor.timezone} otherLabel="Doctor's time" />
         {a.cancel_reason && <p>Reason: {a.cancel_reason}</p>}
         {a.can_change ? (
           <div className="actions">
@@ -96,17 +75,7 @@ export function AppointmentPage() {
       </section>
       <section className="card">
         <h2>History</h2>
-        {history.isPending ? (
-          <PageLoader label="Loading history…" />
-        ) : history.isError ? (
-          <ErrorState message={history.error.message} onRetry={() => void history.refetch()} />
-        ) : (
-          <ol className="history">
-            {history.data.map((event) => (
-              <HistoryItem key={`${event.action}-${event.created_at}`} event={event} zone={zone} />
-            ))}
-          </ol>
-        )}
+        <HistoryList appointmentId={id} zone={zone} />
       </section>
       {confirming && (
         <ConfirmDialog

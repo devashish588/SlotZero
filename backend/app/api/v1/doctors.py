@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -8,9 +8,9 @@ from sqlalchemy import select
 
 from app.api.deps import ClockDep, Factory, PatientUser
 from app.db.models import Appointment
-from app.schemas.common import SafeStr
+from app.schemas.common import CalendarDate, Id, SafeStr
 from app.schemas.doctors import DoctorSummary, SlotOut, SlotsResponse
-from app.services import doctors
+from app.services import booking, doctors
 from app.services.availability import DoctorRow
 
 router = APIRouter(tags=["doctors"])
@@ -38,7 +38,7 @@ def list_doctors(
     clock: ClockDep,
     name: Annotated[SafeStr, Query(max_length=80)] = "",
     specialization: Annotated[SafeStr, Query(max_length=80)] = "",
-    available_on: date | None = None,
+    available_on: CalendarDate | None = None,
 ) -> list[DoctorSummary]:
     with factory() as db:
         rows = doctors.search(
@@ -53,7 +53,7 @@ def list_doctors(
 
 
 @router.get("/doctors/{doctor_id}")
-def get_doctor(doctor_id: int, user: PatientUser, factory: Factory) -> DoctorSummary:
+def get_doctor(doctor_id: Id, user: PatientUser, factory: Factory) -> DoctorSummary:
     with factory() as db:
         doctor = doctors.visible_doctor(db, viewer=user, doctor_id=doctor_id)
     return _summary(doctor)
@@ -61,26 +61,28 @@ def get_doctor(doctor_id: int, user: PatientUser, factory: Factory) -> DoctorSum
 
 @router.get("/doctors/{doctor_id}/slots")
 def get_slots(
-    doctor_id: int,
+    doctor_id: Id,
     user: PatientUser,
     factory: Factory,
     clock: ClockDep,
-    date_: Annotated[date, Query(alias="date")],
-    exclude_appointment_id: int | None = None,
+    date_: Annotated[CalendarDate, Query(alias="date")],
+    exclude_appointment_id: Id | None = None,
 ) -> SlotsResponse:
     with factory() as db:
         doctor = doctors.visible_doctor(db, viewer=user, doctor_id=doctor_id)
         exclude = None
         if exclude_appointment_id is not None:
             # Only the caller's own confirmed appointment with this doctor can be excluded.
-            exclude = db.scalar(
-                select(Appointment.id).where(
+            moving = db.scalar(
+                select(Appointment).where(
                     Appointment.id == exclude_appointment_id,
                     Appointment.patient_id == user.id,
                     Appointment.doctor_id == doctor_id,
                     Appointment.status == "confirmed",
                 )
             )
+            if moving is not None:
+                exclude, doctor = moving.id, booking.with_booked_length(doctor, moving)
         slots = doctors.open_slots(
             db,
             viewer=user,

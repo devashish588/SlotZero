@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, NaiveDatetime, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.domain.policies import CANCEL_REASON_MAX, CANCEL_REASON_MIN
 from app.domain.zones import ALLOWED_ZONES, is_allowed_zone
 from app.schemas.appointments import AppointmentOut
-from app.schemas.common import UtcDatetime, storable
+from app.schemas.common import LocalDatetime, UtcDatetime, storable
 
 ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 
@@ -33,8 +33,8 @@ class DoctorSettings(BaseModel):
 class BlockRequest(BaseModel):
     """Wall-clock times in the doctor's zone; an offset or "Z" is rejected."""
 
-    start_local: NaiveDatetime
-    end_local: NaiveDatetime
+    start_local: LocalDatetime
+    end_local: LocalDatetime
     label: Annotated[
         str,
         StringConstraints(strip_whitespace=True, max_length=80),

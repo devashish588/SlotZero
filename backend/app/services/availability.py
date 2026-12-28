@@ -39,7 +39,11 @@ class DoctorRow:
 
 def load_doctor(db: Session, doctor_id: int) -> DoctorRow | None:
     row = db.execute(
-        select(User, Doctor).join(Doctor, Doctor.user_id == User.id).where(User.id == doctor_id)
+        select(User, Doctor)
+        .join(Doctor, Doctor.user_id == User.id)
+        .where(User.id == doctor_id)
+        # Never a copy cached earlier in this session: callers re-read under the doctor's lock.
+        .execution_options(populate_existing=True)
     ).first()
     if row is None:
         return None

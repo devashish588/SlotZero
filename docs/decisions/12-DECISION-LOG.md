@@ -125,3 +125,16 @@ This log records current decisions and makes assumptions explicit. Status descri
 **Decision:** Each write request opens one `unit_of_work` in its router. Services run SQLAlchemy queries directly, call `flush()` and never `commit()`. There is no separate repositories package.
 **Reason:** One commit point per request keeps lock, re-check, write and error mapping in one transaction, and composes across services; a repository layer would add indirection without a second database to hide.
 **Consequence:** The domain package stays free of FastAPI and SQLAlchemy (F2's acceptance criterion still holds).
+
+## ADR-019 — v2: One patient can't hold two overlapping appointments
+
+**Status:** Accepted (builder's call, raised in code review, flagged to the user), 2026-12-28
+**Decision:** Booking or moving is refused with `PATIENT_BUSY` when the patient already has a confirmed appointment overlapping that time, even with another doctor.
+**Reason:** The brief only forbids overlaps per doctor, but nobody can attend both and one doctor's time is wasted.
+**Consequence:** Bookings take a second advisory lock for the patient, always after the doctor's lock, so the two can't deadlock. When a doctor moves a booking, the message says only that the patient is busy, not with whom.
+
+## ADR-020 — v2: Moves keep the booked length; time off keeps its local time
+
+**Status:** Accepted, 2026-12-28
+**Decision:** A moved appointment keeps the length it was booked with, even if the doctor's length has changed. When a doctor changes zone, upcoming time off keeps its wall-clock times in the new zone, and the change is refused if that lands on a booking.
+**Reason:** Silent changes to a patient's appointment, or a day off that slides and becomes bookable, break trust.

@@ -81,6 +81,7 @@ describe('AppointmentPage', () => {
     expect(await screen.findByText('Mon 18 Jan, 15:30')).toBeInTheDocument()
     expect(screen.getByText(/Doctor's time: Mon 18 Jan, 10:00 London/)).toBeInTheDocument()
     expect(await screen.findByText(/Booked by Asha Verma/)).toBeInTheDocument()
+    expect(screen.getByText(/30 minutes/)).toBeInTheDocument()
   })
 
   it('asks before cancelling, then confirms it', async () => {

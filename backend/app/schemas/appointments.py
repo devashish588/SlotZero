@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import SafeStr, UtcDatetime
+from app.schemas.common import Id, SafeStr, UtcDatetime
 
 
 class DoctorBrief(BaseModel):
@@ -43,7 +43,7 @@ class EventOut(BaseModel):
 
 
 class BookRequest(BaseModel):
-    doctor_id: int
+    doctor_id: Id
     start_at: UtcDatetime
     idempotency_key: SafeStr = Field(min_length=1, max_length=100)
 

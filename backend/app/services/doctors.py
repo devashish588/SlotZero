@@ -104,9 +104,11 @@ def search(
         .order_by(User.full_name)
     )
     if name.strip():
-        query = query.where(User.full_name.ilike(f"%{name.strip()}%"))
+        query = query.where(User.full_name.icontains(name.strip(), autoescape=True))
     if specialization.strip():
-        query = query.where(Doctor.specialization.ilike(f"%{specialization.strip()}%"))
+        query = query.where(
+            Doctor.specialization.icontains(specialization.strip(), autoescape=True)
+        )
     if available_on is not None:
         check_horizon(viewer, available_on, now)
     results: list[DoctorSummaryRow] = []

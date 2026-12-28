@@ -21,9 +21,10 @@ from app.domain.scheduling import (
     ScheduleError,
     WeeklyHours,
     hours_contain,
+    overlaps,
     validate_weekly_hours,
 )
-from app.domain.zones import LocalTimeError, local_to_utc
+from app.domain.zones import LocalTimeError, local_to_utc, to_zone
 from app.services.auth import AuthUser
 from app.services.availability import DoctorRow, day_bounds, doctor_hours, load_doctor
 
@@ -53,12 +54,44 @@ def get_settings(db: Session, *, doctor: AuthUser) -> Settings:
     return Settings(row.timezone, row.consultation_minutes, doctor_hours(db, doctor.id))
 
 
+def _time_off_in(
+    db: Session, *, doctor_id: int, zone: str, now: datetime
+) -> list[tuple[BlockedPeriod, Interval]]:
+    """Upcoming time off as it falls after moving to ``zone``.
+
+    Time off means local days and hours ("the 12th", "10:00 to 11:00"), so it keeps its
+    wall-clock times. Otherwise a day off would slide and part of it would become bookable.
+    """
+    old_zone = _doctor(db, doctor_id).timezone
+    query = select(BlockedPeriod).where(
+        BlockedPeriod.doctor_id == doctor_id, BlockedPeriod.end_at > now
+    )
+
+    def moved(instant: datetime) -> datetime:
+        return local_to_utc(to_zone(instant, old_zone).replace(tzinfo=None, fold=0), zone)
+
+    result = []
+    for block in db.scalars(query):
+        if zone == old_zone:
+            interval = Interval(block.start_at, block.end_at)
+        else:
+            try:
+                interval = Interval(moved(block.start_at), moved(block.end_at))
+            except LocalTimeError as exc:
+                raise AppError(
+                    422, "INVALID_LOCAL_TIME", f'Your time off "{block.label}": {exc}'
+                ) from exc
+        result.append((block, interval))
+    return result
+
+
 def update_settings(db: Session, *, doctor: AuthUser, new: Settings, now: datetime) -> None:
     try:
         hours = validate_weekly_hours(new.hours)
     except ScheduleError as exc:
         raise AppError(422, "INVALID_HOURS", str(exc)) from exc
     lock_doctor(db, doctor.id)
+    time_off = _time_off_in(db, doctor_id=doctor.id, zone=new.timezone, now=now)
     booked = db.execute(
         select(Appointment, User.full_name)
         .join(User, User.id == Appointment.patient_id)
@@ -75,15 +108,18 @@ def update_settings(db: Session, *, doctor: AuthUser, new: Settings, now: dateti
         if not hours_contain(
             zone=new.timezone, hours=hours, interval=Interval(a.start_at, a.end_at)
         )
+        or any(overlaps(Interval(a.start_at, a.end_at), i) for _, i in time_off)
     ]
     if conflicts:
         raise AppError(
             409,
             "SCHEDULE_CONFLICT",
-            "Not saved: these bookings would fall outside your new hours. "
+            "Not saved: these bookings would fall outside your new hours or inside time off. "
             "Move or cancel them first.",
             conflicts,
         )
+    for block, interval in time_off:
+        block.start_at, block.end_at = interval.start, interval.end
     db.execute(delete(WeeklyHour).where(WeeklyHour.doctor_id == doctor.id))
     db.add_all(weekly_hour_rows(doctor.id, hours))
     db.execute(

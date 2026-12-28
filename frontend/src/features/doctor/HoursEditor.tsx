@@ -1,6 +1,11 @@
 import type { Days, Range } from './hours'
 import { WEEKDAYS } from './hours'
 
+/** Only used up to 22:59, so it never passes midnight. */
+function anHourAfter(clock: string): string {
+  return `${String(Number(clock.slice(0, 2)) + 1).padStart(2, '0')}${clock.slice(2)}`
+}
+
 interface Props {
   days: Days
   problems: Record<number, string>
@@ -55,7 +60,7 @@ export function HoursEditor({ days, problems, onChange }: Props) {
               onClick={() =>
                 setDay(weekday, [
                   ...ranges,
-                  last?.end ? { start: last.end, end: '23:00' } : { start: '09:00', end: '17:00' },
+                  last?.end ? { start: last.end, end: anHourAfter(last.end) } : { start: '09:00', end: '17:00' },
                 ])
               }
             >

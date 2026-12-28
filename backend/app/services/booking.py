@@ -8,7 +8,7 @@ Functions flush but never commit; the caller owns the transaction.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
@@ -16,8 +16,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.db.engine import lock_doctor
-from app.db.models import Appointment, AppointmentEvent
+from app.db.engine import lock_doctor, lock_patient
+from app.db.models import Appointment, AppointmentEvent, User
 from app.domain.policies import MAX_DAYS_AHEAD, patient_can_change
 from app.domain.scheduling import Slot
 from app.domain.zones import to_zone
@@ -67,10 +67,44 @@ def _overlaps_confirmed(
     return db.scalar(query.limit(1)) is not None
 
 
+def _require_patient_free(
+    db: Session,
+    *,
+    viewer: AuthUser,
+    patient_id: int,
+    start: datetime,
+    end: datetime,
+    exclude_id: int | None,
+) -> None:
+    """Nobody can attend two appointments at once, even with different doctors."""
+    lock_patient(db, patient_id)
+    query = (
+        select(User.full_name)
+        .join(Appointment, Appointment.doctor_id == User.id)
+        .where(
+            Appointment.patient_id == patient_id,
+            Appointment.status == "confirmed",
+            Appointment.start_at < end,
+            Appointment.end_at > start,
+        )
+    )
+    if exclude_id is not None:
+        query = query.where(Appointment.id != exclude_id)
+    doctor_name = db.scalar(query.limit(1))
+    if doctor_name is None:
+        return
+    if viewer.id == patient_id:
+        message = f"You already have an appointment with {doctor_name} at that time."
+    else:
+        message = "The patient has another appointment at that time."
+    raise AppError(409, "PATIENT_BUSY", message)
+
+
 def require_open_slot(
     db: Session,
     *,
     viewer: AuthUser,
+    patient_id: int,
     doctor: DoctorRow,
     start_at: datetime,
     now: datetime,
@@ -83,6 +117,14 @@ def require_open_slot(
     if to_zone(start_at, viewer.timezone).date() > last_day:
         raise slot_unavailable(f"You can book up to {MAX_DAYS_AHEAD} days ahead.")
     end_at = start_at + timedelta(minutes=doctor.consultation_minutes)
+    _require_patient_free(
+        db,
+        viewer=viewer,
+        patient_id=patient_id,
+        start=start_at,
+        end=end_at,
+        exclude_id=exclude_appointment_id,
+    )
     if _overlaps_confirmed(
         db, doctor_id=doctor.id, start=start_at, end=end_at, exclude_id=exclude_appointment_id
     ):
@@ -134,6 +176,10 @@ def _by_key(db: Session, patient_id: int, key: str) -> Appointment | None:
 
 def _replay(existing: Appointment, doctor_id: int, start_at: datetime) -> BookingResult:
     if existing.doctor_id == doctor_id and existing.start_at == start_at:
+        if existing.status != "confirmed":
+            raise AppError(
+                409, "BOOKING_CANCELLED", "You cancelled this booking. Choose a time to book again."
+            )
         return BookingResult(existing, created=False)
     raise AppError(
         409,
@@ -151,12 +197,16 @@ def book(
     idempotency_key: str,
     now: datetime,
 ) -> BookingResult:
+    visible_doctor(db, viewer=patient, doctor_id=doctor_id)  # 404 before taking any lock
+    lock_doctor(db, doctor_id)
+    # Read again: the doctor may have changed zone or length while we waited for the lock.
     doctor = visible_doctor(db, viewer=patient, doctor_id=doctor_id)
-    lock_doctor(db, doctor.id)
     existing = _by_key(db, patient.id, idempotency_key)
     if existing is not None:
         return _replay(existing, doctor.id, start_at)
-    slot = require_open_slot(db, viewer=patient, doctor=doctor, start_at=start_at, now=now)
+    slot = require_open_slot(
+        db, viewer=patient, patient_id=patient.id, doctor=doctor, start_at=start_at, now=now
+    )
     appointment = Appointment(
         doctor_id=doctor.id,
         patient_id=patient.id,
@@ -228,6 +278,12 @@ def _cancel(
     return appt
 
 
+def with_booked_length(doctor: DoctorRow, appt: Appointment) -> DoctorRow:
+    """A moved appointment keeps the length it was booked with, not the doctor's current one."""
+    minutes = int((appt.end_at - appt.start_at).total_seconds() // 60)
+    return replace(doctor, consultation_minutes=minutes)
+
+
 def _move(
     db: Session,
     *,
@@ -240,10 +296,11 @@ def _move(
     """Shared by patients and doctors; any failure leaves the original untouched."""
     if new_start_at == appt.start_at:
         raise AppError(409, "SAME_TIME", "The appointment is already at that time.")
-    doctor = visible_doctor(db, viewer=actor, doctor_id=appt.doctor_id)
+    doctor = with_booked_length(visible_doctor(db, viewer=actor, doctor_id=appt.doctor_id), appt)
     slot = require_open_slot(
         db,
         viewer=actor,
+        patient_id=appt.patient_id,
         doctor=doctor,
         start_at=new_start_at,
         now=now,

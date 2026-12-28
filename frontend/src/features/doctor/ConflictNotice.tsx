@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { ApiError } from '../../api/client'
-import { dayInZone, formatInZone } from '../../lib/time'
+import { dayInZone, formatInZone, zoneCity } from '../../lib/time'
 
 /** An error, plus links to any bookings that must be moved or cancelled first. */
 export function ConflictNotice({ error, zone }: { error: Error; zone: string }) {
@@ -15,7 +15,7 @@ export function ConflictNotice({ error, zone }: { error: Error; zone: string }) 
             {conflicts.map((c) => (
               <li key={c.id}>
                 <Link to={`/doctor/calendar?week=${dayInZone(c.start_at, zone)}&open=${c.id}`}>
-                  {c.patient_name}, {formatInZone(c.start_at, zone, 'datetime')}
+                  {c.patient_name}, {formatInZone(c.start_at, zone, 'datetime')} {zoneCity(zone)}
                 </Link>
               </li>
             ))}

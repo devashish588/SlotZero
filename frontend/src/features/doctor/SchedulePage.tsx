@@ -75,7 +75,7 @@ function SettingsForm({ initial }: { initial: DoctorSettings }) {
         </label>
       </div>
       <HoursEditor days={days} problems={found} onChange={setDays} />
-      {save.error && <ConflictNotice error={save.error} zone={form.timezone} />}
+      {save.error && <ConflictNotice error={save.error} zone={initial.timezone} />}
       <button
         type="button"
         className="button primary"

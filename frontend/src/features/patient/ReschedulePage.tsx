@@ -100,7 +100,7 @@ export function ReschedulePage() {
           onConfirm={() => void confirm()}
           onClose={() => setSlot(null)}
         >
-          <TimePair iso={slot.start_at} zone={zone} otherZone={a.doctor.timezone} otherLabel="Doctor's time" />
+          <TimePair iso={slot.start_at} endIso={slot.end_at} zone={zone} otherZone={a.doctor.timezone} otherLabel="Doctor's time" />
         </ConfirmDialog>
       )}
     </>

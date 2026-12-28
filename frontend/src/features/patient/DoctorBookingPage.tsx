@@ -107,9 +107,15 @@ export function DoctorBookingPage() {
           onConfirm={() => void confirm()}
           onClose={() => setPending(null)}
         >
-          <TimePair iso={pending.slot.start_at} zone={zone} otherZone={d.timezone} otherLabel="Doctor's time" />
+          <TimePair
+            iso={pending.slot.start_at}
+            endIso={pending.slot.end_at}
+            zone={zone}
+            otherZone={d.timezone}
+            otherLabel="Doctor's time"
+          />
           <p className="muted">
-            {d.consultation_minutes} minutes. You can cancel or move it up to 2 hours before it starts.
+            You can cancel or move it up to 2 hours before it starts.
           </p>
         </ConfirmDialog>
       )}

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, time
+from datetime import time
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
@@ -13,6 +13,7 @@ from app.db.engine import unit_of_work
 from app.db.models import BlockedPeriod
 from app.domain.scheduling import TimeRange, WeeklyHours
 from app.schemas.appointments import AppointmentOut
+from app.schemas.common import CalendarDate, Id
 from app.schemas.doctor import (
     BlockOut,
     BlockRequest,
@@ -25,7 +26,7 @@ from app.schemas.doctor import (
 from app.schemas.doctors import SlotOut, SlotsResponse
 from app.services import appointments, booking, schedule
 from app.services.availability import slots_for_doctor_day
-from app.services.doctors import visible_doctor
+from app.services.doctors import check_horizon, visible_doctor
 
 router = APIRouter(prefix="/doctor", tags=["doctor"])
 
@@ -96,7 +97,7 @@ def create_block(
 
 
 @router.delete("/blocks/{block_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_block(block_id: int, user: DoctorWriter, factory: Factory) -> Response:
+def delete_block(block_id: Id, user: DoctorWriter, factory: Factory) -> Response:
     with unit_of_work(factory) as db:
         schedule.delete_block(db, doctor=user, block_id=block_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -107,8 +108,8 @@ def get_calendar(
     user: DoctorUser,
     factory: Factory,
     clock: ClockDep,
-    first: Annotated[date, Query(alias="from")],
-    last: Annotated[date, Query(alias="to")],
+    first: Annotated[CalendarDate, Query(alias="from")],
+    last: Annotated[CalendarDate, Query(alias="to")],
 ) -> CalendarResponse:
     start, end = schedule.calendar_bounds(first, last, user.timezone)
     with factory() as db:
@@ -125,16 +126,18 @@ def get_calendar(
 
 @router.get("/appointments/{appointment_id}/slots")
 def get_move_slots(
-    appointment_id: int,
+    appointment_id: Id,
     user: DoctorUser,
     factory: Factory,
     clock: ClockDep,
-    day: Annotated[date, Query(alias="date")],
+    day: Annotated[CalendarDate, Query(alias="date")],
 ) -> SlotsResponse:
     """Open slots this appointment could move to, on one of the doctor's own dates."""
     with factory() as db:
-        booking.own_appointment(db, viewer=user, appointment_id=appointment_id)
+        appt = booking.own_appointment(db, viewer=user, appointment_id=appointment_id)
+        check_horizon(user, day, clock.now())
         doctor = visible_doctor(db, viewer=user, doctor_id=user.id)
+        doctor = booking.with_booked_length(doctor, appt)
         slots = slots_for_doctor_day(
             db,
             doctor=doctor,
@@ -151,7 +154,7 @@ def get_move_slots(
 
 @router.post("/appointments/{appointment_id}/cancel")
 def cancel(
-    appointment_id: int,
+    appointment_id: Id,
     body: DoctorCancelRequest,
     user: DoctorWriter,
     factory: Factory,
@@ -168,7 +171,7 @@ def cancel(
 
 @router.post("/appointments/{appointment_id}/reschedule")
 def reschedule(
-    appointment_id: int,
+    appointment_id: Id,
     body: DoctorRescheduleRequest,
     user: DoctorWriter,
     factory: Factory,

@@ -51,6 +51,7 @@ export function useAppointments(when: 'upcoming' | 'past') {
   return useQuery({
     queryKey: ['appointments', when],
     queryFn: ({ signal }) => apiFetch<Appointment[]>(`/appointments?when=${when}`, { signal }),
+    refetchInterval: 15_000, // new and changed bookings appear without a reload
   })
 }
 
@@ -173,7 +174,6 @@ export function useCalendar(from: string, to: string) {
     queryKey: ['calendar', from, to],
     queryFn: ({ signal }) =>
       apiFetch<CalendarResponse>(`/doctor/calendar?from=${from}&to=${to}`, { signal }),
-    placeholderData: (previous) => previous,
     refetchInterval: 15_000,
   })
 }

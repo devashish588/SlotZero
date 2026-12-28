@@ -69,3 +69,7 @@ export function mondayOf(isoDate: string): string {
   const weekday = new Date(`${isoDate}T00:00:00Z`).getUTCDay()
   return addDays(isoDate, -((weekday + 6) % 7))
 }
+
+export function minutesBetween(startIso: string, endIso: string): number {
+  return Math.round((Date.parse(endIso) - Date.parse(startIso)) / 60_000)
+}

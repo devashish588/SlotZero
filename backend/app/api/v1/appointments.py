@@ -22,6 +22,7 @@ from app.schemas.appointments import (
     PersonOut,
     RescheduleRequest,
 )
+from app.schemas.common import Id
 from app.services import appointments, booking
 
 router = APIRouter(tags=["appointments"])
@@ -100,7 +101,7 @@ def list_appointments(
 
 @router.get("/appointments/{appointment_id}")
 def get_appointment(
-    appointment_id: int, user: CurrentUser, factory: Factory, clock: ClockDep
+    appointment_id: Id, user: CurrentUser, factory: Factory, clock: ClockDep
 ) -> AppointmentOut:
     with factory() as db:
         row = appointments.get_for(db, viewer=user, appointment_id=appointment_id)
@@ -108,7 +109,7 @@ def get_appointment(
 
 
 @router.get("/appointments/{appointment_id}/history")
-def history(appointment_id: int, user: CurrentUser, factory: Factory) -> list[EventOut]:
+def history(appointment_id: Id, user: CurrentUser, factory: Factory) -> list[EventOut]:
     with factory() as db:
         rows = appointments.history_for(db, viewer=user, appointment_id=appointment_id)
         return [
@@ -127,7 +128,7 @@ def history(appointment_id: int, user: CurrentUser, factory: Factory) -> list[Ev
 
 @router.post("/appointments/{appointment_id}/cancel")
 def cancel(
-    appointment_id: int, user: PatientWriter, factory: Factory, clock: ClockDep
+    appointment_id: Id, user: PatientWriter, factory: Factory, clock: ClockDep
 ) -> AppointmentOut:
     _limit_writes(factory, clock, user.id)
     now = clock.now()
@@ -140,7 +141,7 @@ def cancel(
 
 @router.post("/appointments/{appointment_id}/reschedule")
 def reschedule(
-    appointment_id: int,
+    appointment_id: Id,
     body: RescheduleRequest,
     user: PatientWriter,
     factory: Factory,

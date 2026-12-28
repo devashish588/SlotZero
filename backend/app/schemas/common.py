@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, PlainSerializer
+from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, NaiveDatetime, PlainSerializer
 
 
 def storable(value: str) -> str:
@@ -23,6 +23,19 @@ def storable(value: str) -> str:
 SafeStr = Annotated[str, AfterValidator(storable)]
 
 
+def _sane_year[D: (date, datetime)](value: D) -> D:
+    """Keep dates far from the limits where time-zone arithmetic overflows."""
+    if not 2000 <= value.year <= 2199:
+        raise ValueError("choose a year between 2000 and 2199")
+    return value
+
+
+# Every id that comes from a client: Postgres bigint, or it is refused before the query.
+Id = Annotated[int, Field(ge=1, le=2**63 - 1)]
+CalendarDate = Annotated[date, AfterValidator(_sane_year)]
+LocalDatetime = Annotated[NaiveDatetime, AfterValidator(_sane_year)]
+
+
 def _to_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
@@ -34,6 +47,7 @@ def _iso_z(value: datetime) -> str:
 # Aware datetimes only (naive input → 422), always serialized as UTC with "Z".
 UtcDatetime = Annotated[
     AwareDatetime,
+    AfterValidator(_sane_year),
     AfterValidator(_to_utc),
     PlainSerializer(_iso_z, return_type=str, when_used="json"),
 ]
