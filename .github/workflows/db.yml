@@ -32,6 +32,7 @@ jobs:
         id: secret
         run: |
           if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::DATABASE_URL secret is not set, so no migrations were run."
             echo "DATABASE_URL secret is not set; skipping." >> "$GITHUB_STEP_SUMMARY"
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
