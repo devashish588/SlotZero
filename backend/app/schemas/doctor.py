@@ -5,17 +5,10 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.domain.policies import CANCEL_REASON_MAX, CANCEL_REASON_MIN
-from app.domain.zones import ALLOWED_ZONES, is_allowed_zone
 from app.schemas.appointments import AppointmentOut
-from app.schemas.common import LocalDatetime, UtcDatetime, storable
+from app.schemas.common import LocalDatetime, UtcDatetime, check_zone, storable
 
 ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
-
-
-def _zone(value: str) -> str:
-    if not is_allowed_zone(value):
-        raise ValueError(f"choose one of {', '.join(ALLOWED_ZONES)}")
-    return value
 
 
 class HoursRange(BaseModel):
@@ -25,7 +18,7 @@ class HoursRange(BaseModel):
 
 
 class DoctorSettings(BaseModel):
-    timezone: Annotated[str, AfterValidator(_zone)]
+    timezone: Annotated[str, AfterValidator(check_zone)]
     consultation_minutes: Literal[15, 30, 60]
     hours: list[HoursRange] = Field(max_length=70)
 

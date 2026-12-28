@@ -51,6 +51,11 @@ export function formatDay(isoDate: string): string {
   return formatInZone(`${isoDate}T12:00:00Z`, 'UTC', 'date')
 }
 
+/** "Sun 28 Mar" for a calendar date. */
+export function shortDay(isoDate: string): string {
+  return formatInZone(`${isoDate}T12:00:00Z`, 'UTC', 'day')
+}
+
 export function isIsoDate(value: string | null): value is string {
   return !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
 }

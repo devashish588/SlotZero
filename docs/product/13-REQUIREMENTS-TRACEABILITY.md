@@ -62,10 +62,10 @@ lands. "Implemented (v2)" means code and a passing automated test exist on this 
 | 02 Rescheduling checks first; original intact | `reschedule_by_patient` | `test_booking_service.py`, `AppointmentPage.test.tsx` | Implemented (v2, slice 2) |
 | 02 History | `appointment_events`, history on the appointment page | `test_appointments_api.py` | Implemented (v2, slice 2) |
 | 03.1, 03.2 Asha with Meera / Alex, correct times for both | UTC storage, `lib/time.ts` in the profile zone | `booking.spec.ts` (both pairs), `time.test.ts` | Implemented (v2, slice 2) |
-| 03.3 DST: gaps and folds rejected | `domain/zones.py`. Ambiguous local times are rejected, not guessed | `test_zones.py`, DST slot tests | Domain done; visible notes in slice 4 |
+| 03.3 DST handled, gaps rejected, folds documented | `domain/zones.py` (ambiguous local times are rejected, not guessed), `ClockChangeNotes.tsx` | `test_zones.py`, `test_transitions.py`, DST slot tests, `shared.test.tsx` | Implemented (v2, slices 1 and 4) |
 | 05 Another patient's appointment | 404 with no data | `test_appointments_api.py`, `booking.spec.ts` | Implemented (v2, slice 2) |
 | 04.7 Useful states, plain errors, invalid input | One error body; loading, empty, error and confirm states | `test_app_basics.py`, `test_review_fixes.py`, page tests | Implemented for slices 1–2 |
-| 04.8 Usable on a phone | Responsive layout; next appointments first | e2e on a Pixel 7 profile | Implemented for patient pages |
+| 04.8 Usable on a phone; next appointment and today's bookings quickly | `NextAppointmentCard.tsx`, `DoctorHome.tsx`, responsive layout | `shared.test.tsx`, e2e on a Pixel 7 profile | Implemented (v2, slices 2–4) |
 | 02 Doctor hours, several ranges; 15/30/60 minutes | `services/schedule.py`, `HoursEditor.tsx` | `test_doctor_api.py`, `hours.test.ts`, `doctor.spec.ts` | Implemented (v2, slice 3) |
 | 02 Blocked time; bookings never silently disappear | Clashing changes are refused and the bookings listed; doctor lock | `test_doctor_api.py`, `test_races.py` (bookings against an hours change), `doctor.spec.ts` | Implemented (v2, slice 3) |
 | 04.3 Doctors set hours, length and blocks; see only their own bookings | `/api/v1/doctor/*`, calendar and today pages | `test_doctor_api.py`, `doctor.test.tsx` | Implemented (v2, slice 3) |

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAppointment, useCancel } from '../../api/hooks'
 import { useAuth } from '../../app/auth-context'
+import { CalendarLink } from '../../components/CalendarLink'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { HistoryList } from '../../components/HistoryList'
 import { ErrorState, PageLoader } from '../../components/States'
@@ -49,6 +50,7 @@ export function AppointmentPage() {
         </div>
         <TimePair iso={a.start_at} endIso={a.end_at} zone={zone} otherZone={a.doctor.timezone} otherLabel="Doctor's time" />
         {a.cancel_reason && <p>Reason: {a.cancel_reason}</p>}
+        {upcoming && <CalendarLink id={a.id} />}
         {a.can_change ? (
           <div className="actions">
             <Link className="button primary" to={`/patient/appointments/${a.id}/reschedule`}>

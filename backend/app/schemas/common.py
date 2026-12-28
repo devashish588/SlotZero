@@ -7,6 +7,14 @@ from typing import Annotated
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, NaiveDatetime, PlainSerializer
 
+from app.domain.zones import ALLOWED_ZONES, is_allowed_zone
+
+
+def check_zone(value: str) -> str:
+    if not is_allowed_zone(value):
+        raise ValueError(f"choose one of {', '.join(ALLOWED_ZONES)}")
+    return value
+
 
 def storable(value: str) -> str:
     """Reject text Postgres can't hold (NUL, lone surrogates) before it reaches the database."""

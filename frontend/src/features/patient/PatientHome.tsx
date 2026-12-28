@@ -2,12 +2,14 @@ import { Link } from 'react-router'
 import { useAppointments } from '../../api/hooks'
 import { useAuth } from '../../app/auth-context'
 import { EmptyState, ErrorState, PageLoader } from '../../components/States'
+import { NextAppointmentCard } from './NextAppointmentCard'
 import { AppointmentList } from './AppointmentList'
 
 export function PatientHome() {
   const { me } = useAuth()
   const upcoming = useAppointments('upcoming')
   const zone = me?.user.timezone ?? 'UTC'
+  const [next, ...later] = upcoming.data ?? []
   return (
     <>
       <section className="welcome-row">
@@ -22,22 +24,27 @@ export function PatientHome() {
           Find a doctor
         </Link>
       </section>
-      <h2 className="section-title">Your next appointments</h2>
       {upcoming.isPending ? (
         <PageLoader label="Loading appointments…" />
       ) : upcoming.isError ? (
         <ErrorState message={upcoming.error.message} onRetry={() => void upcoming.refetch()} />
-      ) : upcoming.data.length === 0 ? (
-        <EmptyState title="No upcoming appointments">
-          <p>Your confirmed bookings will appear here.</p>
-        </EmptyState>
-      ) : (
+      ) : next ? (
         <>
-          <AppointmentList items={upcoming.data.slice(0, 3)} zone={zone} />
-          {upcoming.data.length > 3 && (
-            <Link to="/patient/appointments">See all {upcoming.data.length} upcoming</Link>
+          <NextAppointmentCard appointment={next} zone={zone} />
+          {later.length > 0 && (
+            <>
+              <h2 className="section-title">Also coming up</h2>
+              <AppointmentList items={later.slice(0, 3)} zone={zone} />
+              {later.length > 3 && (
+                <Link to="/patient/appointments">See all {later.length + 1} upcoming</Link>
+              )}
+            </>
           )}
         </>
+      ) : (
+        <EmptyState title="No upcoming appointments">
+          <p>Find a doctor and choose a time that suits you. We'll show it in your time zone.</p>
+        </EmptyState>
       )}
     </>
   )

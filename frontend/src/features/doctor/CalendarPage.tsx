@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useCalendar } from '../../api/hooks'
 import type { Appointment, CalendarResponse } from '../../api/types'
 import { useAuth } from '../../app/auth-context'
+import { ClockChangeNotes } from '../../components/ClockChangeNotes'
 import { ErrorState, PageLoader } from '../../components/States'
 import {
   addDays,
@@ -83,6 +84,7 @@ export function CalendarPage() {
           </button>
         </div>
       </section>
+      <ClockChangeNotes zones={[zone]} from={monday} to={addDays(monday, 6)} />
       {calendar.isPending ? (
         <PageLoader label="Loading calendar…" />
       ) : calendar.isError ? (

@@ -12,6 +12,9 @@ export type DoctorSettings = components['schemas']['DoctorSettings']
 export type Block = components['schemas']['BlockOut']
 export type CalendarResponse = components['schemas']['CalendarResponse']
 export type Conflict = components['schemas']['ConflictOut']
+export type AppNotification = components['schemas']['NotificationOut']
+export type NotificationsResponse = components['schemas']['NotificationsResponse']
+export type ClockChange = components['schemas']['TransitionOut']
 export type Role = 'patient' | 'doctor'
 
 export const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York'] as const

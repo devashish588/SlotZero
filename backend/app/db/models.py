@@ -157,6 +157,23 @@ class AppointmentEvent(Base):
     created_at: Mapped[datetime] = _ts()
 
 
+class Notification(Base):
+    __tablename__ = "notifications"
+    __table_args__ = (Index("notifications_user_newest", "user_id", "id"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    event_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("appointment_events.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = _ts()
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class SessionRecord(Base):
     __tablename__ = "sessions"
     token_hash: Mapped[str] = mapped_column(Text, primary_key=True)

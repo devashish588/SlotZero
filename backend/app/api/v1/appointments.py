@@ -24,6 +24,7 @@ from app.schemas.appointments import (
 )
 from app.schemas.common import Id
 from app.services import appointments, booking
+from app.services.ics import appointment_ics
 
 router = APIRouter(tags=["appointments"])
 
@@ -124,6 +125,28 @@ def history(appointment_id: Id, user: CurrentUser, factory: Factory) -> list[Eve
             )
             for r in rows
         ]
+
+
+@router.get("/appointments/{appointment_id}/calendar.ics", response_class=Response)
+def calendar_file(appointment_id: Id, user: CurrentUser, factory: Factory) -> Response:
+    with factory() as db:
+        row = appointments.get_for(db, viewer=user, appointment_id=appointment_id)
+    a = row.appointment
+    if a.status != "confirmed":
+        raise booking.not_found()
+    other = row.patient if user.role == "doctor" else row.doctor
+    content = appointment_ics(
+        appointment_id=a.id,
+        start=a.start_at,
+        end=a.end_at,
+        updated=a.updated_at,
+        summary=f"Appointment with {other.full_name}",
+    )
+    return Response(
+        content,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="slotzero-{a.id}.ics"'},
+    )
 
 
 @router.post("/appointments/{appointment_id}/cancel")

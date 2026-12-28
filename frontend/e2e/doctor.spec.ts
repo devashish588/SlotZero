@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { signIn, weekday } from './helpers.ts'
 
@@ -23,6 +24,12 @@ test('a doctor’s hours, time off and cancellations reach the patient', async (
   await asha.getByRole('button', { name: 'Confirm booking' }).click()
   await expect(asha).toHaveURL(/\/patient\/appointments\/\d+$/)
 
+  // The appointment downloads as a calendar file.
+  const download = asha.waitForEvent('download')
+  await asha.getByRole('link', { name: 'Add to calendar' }).click()
+  const file = await readFile(await (await download).path(), 'utf8')
+  expect(file).toContain(`SUMMARY:Appointment with ${name}`)
+
   // Closing Wednesdays is refused, and the booking is named.
   await doctor.goto('/doctor/schedule')
   const wednesday = doctor.getByRole('group', { name: 'Wednesday' })
@@ -45,6 +52,10 @@ test('a doctor’s hours, time off and cancellations reach the patient', async (
   // The patient sees why.
   await asha.reload()
   await expect(asha.getByText('Reason: Clinic closed on Wednesdays').first()).toBeVisible()
+
+  await asha.goto('/patient')
+  await asha.getByRole('button', { name: /^Notifications/ }).click()
+  await expect(asha.getByRole('region', { name: 'Notifications' })).toContainText(`${name} cancelled your appointment`)
 
   // Now the change saves, and the patient sees no Wednesday times.
   await doctor.goto('/doctor/schedule')

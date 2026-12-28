@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.db.engine import lock_doctor, lock_patient
-from app.db.models import Appointment, AppointmentEvent, User
+from app.db.models import Appointment, AppointmentEvent, Notification, User
 from app.domain.policies import MAX_DAYS_AHEAD, patient_can_change
 from app.domain.scheduling import Slot
 from app.domain.zones import to_zone
@@ -145,7 +145,7 @@ def require_open_slot(
 def _event(
     db: Session,
     *,
-    appointment_id: int,
+    appt: Appointment,
     actor_id: int,
     action: str,
     now: datetime,
@@ -153,17 +153,20 @@ def _event(
     new_start: datetime | None = None,
     reason: str | None = None,
 ) -> None:
-    db.add(
-        AppointmentEvent(
-            appointment_id=appointment_id,
-            actor_id=actor_id,
-            action=action,
-            old_start_at=old_start,
-            new_start_at=new_start,
-            reason=reason,
-            created_at=now,
-        )
+    """Record who did what, and notify the other party in the same transaction."""
+    event = AppointmentEvent(
+        appointment_id=appt.id,
+        actor_id=actor_id,
+        action=action,
+        old_start_at=old_start,
+        new_start_at=new_start,
+        reason=reason,
+        created_at=now,
     )
+    db.add(event)
+    db.flush()
+    other = appt.doctor_id if actor_id == appt.patient_id else appt.patient_id
+    db.add(Notification(user_id=other, event_id=event.id, created_at=now))
 
 
 def _by_key(db: Session, patient_id: int, key: str) -> Appointment | None:
@@ -230,7 +233,7 @@ def book(
         raise
     _event(
         db,
-        appointment_id=appointment.id,
+        appt=appointment,
         actor_id=patient.id,
         action="booked",
         now=now,
@@ -267,7 +270,7 @@ def _cancel(
     appt.updated_at = now
     _event(
         db,
-        appointment_id=appt.id,
+        appt=appt,
         actor_id=actor.id,
         action="cancelled",
         now=now,
@@ -316,7 +319,7 @@ def _move(
         raise
     _event(
         db,
-        appointment_id=appt.id,
+        appt=appt,
         actor_id=actor.id,
         action="rescheduled",
         now=now,

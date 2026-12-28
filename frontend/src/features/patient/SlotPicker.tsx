@@ -1,5 +1,6 @@
 import { useSlots } from '../../api/hooks'
 import { MAX_DAYS_AHEAD, type Slot } from '../../api/types'
+import { ClockChangeNotes } from '../../components/ClockChangeNotes'
 import { EmptyState, ErrorState } from '../../components/States'
 import { addDays, dayInZone, formatDay, formatInZone, todayIn, zoneCity } from '../../lib/time'
 
@@ -51,6 +52,7 @@ export function SlotPicker({ doctorId, doctorZone, zone, date, onDate, onPick, e
         </button>
       </div>
       <h3 className="day-heading">{formatDay(date)}</h3>
+      <ClockChangeNotes zones={[zone, doctorZone]} from={date} to={date} />
       {past ? (
         <EmptyState title="This date is in the past">
           <p>Choose today or a later date.</p>

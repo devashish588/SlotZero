@@ -57,6 +57,7 @@ def test_migration_creates_all_tables(engine: Engine) -> None:
         "appointment_events",
         "sessions",
         "rate_limits",
+        "notifications",
     } <= tables
 
 

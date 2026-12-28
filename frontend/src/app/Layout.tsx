@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Brand } from '../components/Brand'
+import { NotificationBell } from '../components/NotificationBell'
 import { useToast } from '../components/toast-context'
 import { DemoBanner } from '../components/DemoBanner'
 import { useAuth } from './auth-context'
@@ -96,6 +97,7 @@ export function AppLayout() {
             <span className="live-dot" aria-hidden="true" />
             {user.timezone}
           </span>
+          <NotificationBell role={user.role} zone={user.timezone} />
           <button type="button" className="button outline small" onClick={signOut}>
             Sign out
           </button>

@@ -4,9 +4,11 @@ import type {
   Appointment,
   AppointmentEvent,
   Block,
+  ClockChange,
   CalendarResponse,
   DoctorSettings,
   DoctorSummary,
+  NotificationsResponse,
   SlotsResponse,
 } from './types'
 
@@ -118,6 +120,36 @@ export function useReschedule(id: number) {
         body: { start_at: startAt },
       }),
     onSettled: refresh,
+  })
+}
+
+/** The bell. New activity also means our lists and calendar are out of date. */
+export function useNotifications() {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: ({ signal }) => apiFetch<NotificationsResponse>('/notifications', { signal }),
+    refetchInterval: 15_000,
+  })
+}
+
+export function useMarkRead() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: number[] | null) =>
+      apiFetch<void>('/notifications/read', { method: 'POST', body: { ids } }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+export function useClockChanges(zone: string, from: string, to: string) {
+  return useQuery({
+    queryKey: ['clock-changes', zone, from, to],
+    queryFn: ({ signal }) =>
+      apiFetch<ClockChange[]>(
+        `/time/transitions?${new URLSearchParams({ zone, from, to })}`,
+        { signal },
+      ),
+    staleTime: Infinity,
   })
 }
 

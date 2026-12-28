@@ -4,16 +4,9 @@ import re
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.domain.zones import ALLOWED_ZONES, is_allowed_zone
-from app.schemas.common import SafeStr
+from app.schemas.common import SafeStr, check_zone
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-
-def _check_zone(value: str) -> str:
-    if not is_allowed_zone(value):
-        raise ValueError(f"choose one of {', '.join(ALLOWED_ZONES)}")
-    return value
 
 
 class RegisterRequest(BaseModel):
@@ -37,7 +30,7 @@ class RegisterRequest(BaseModel):
             raise ValueError("enter a valid email address")
         return value
 
-    _zone = field_validator("timezone")(_check_zone)
+    _zone = field_validator("timezone")(check_zone)
 
 
 class LoginRequest(BaseModel):
@@ -48,7 +41,7 @@ class LoginRequest(BaseModel):
 class TimezoneRequest(BaseModel):
     timezone: str
 
-    _zone = field_validator("timezone")(_check_zone)
+    _zone = field_validator("timezone")(check_zone)
 
 
 class UserOut(BaseModel):
