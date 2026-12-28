@@ -53,6 +53,7 @@
 - Slice 3 (doctor) done: weekly hours, time off, week calendar, cancel or move a booking with a reason.
 - Slice 4 (shared) done: notification bell, next-appointment card in three zones, `.ics` download, clock-change notes.
 - Slice 5 (demo) done: private 24-hour sandboxes behind "Try the demo", person switcher, and a race demo (20 real simultaneous bookings, one winner).
+- Slice 6 (AI assistant) built and tested against a stand-in for Claude. **Not yet run against the real API**, which needs a key and costs money.
 - Plans: [`docs/superpowers/plans/`](superpowers/plans/). Traceability: v2 section of [13-REQUIREMENTS-TRACEABILITY.md](product/13-REQUIREMENTS-TRACEABILITY.md).
 
 ## Current implementation snapshot (v1)

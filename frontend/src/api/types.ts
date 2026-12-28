@@ -16,6 +16,8 @@ export type AppNotification = components['schemas']['NotificationOut']
 export type NotificationsResponse = components['schemas']['NotificationsResponse']
 export type ClockChange = components['schemas']['TransitionOut']
 export type RaceResponse = components['schemas']['RaceResponse']
+export type Proposal = components['schemas']['Proposal']
+export type AssistantResponse = components['schemas']['AssistantResponse']
 export type Role = 'patient' | 'doctor'
 
 export const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York'] as const

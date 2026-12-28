@@ -138,3 +138,10 @@ This log records current decisions and makes assumptions explicit. Status descri
 **Status:** Accepted, 2026-12-28
 **Decision:** A moved appointment keeps the length it was booked with, even if the doctor's length has changed. When a doctor changes zone, upcoming time off keeps its wall-clock times in the new zone, and the change is refused if that lands on a booking.
 **Reason:** Silent changes to a patient's appointment, or a day off that slides and becomes bookable, break trust.
+
+## ADR-021 — v2: Assistant proposals are dry runs (amends PRD F17 and ADR-016)
+
+**Status:** Accepted (builder's call, flagged to the user), 2026-12-28
+**Decision:** The assistant's propose tools run the real booking code in a transaction that is always rolled back. The confirmation card calls the ordinary endpoints. There is no `assistant_proposals` table and no endpoint for reading old chats.
+**Reason:** Every booking rule applies without being written twice, and no path from the model can commit a change. The ordinary endpoints re-check everything on confirmation, so stored proposals would add nothing.
+**Consequence:** A chat lasts as long as its page. Proposing briefly takes the same locks as a real booking.

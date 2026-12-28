@@ -281,7 +281,7 @@ Feature numbers match the list discussed on 2026-12-28.
 
 ### AI booking assistant
 
-**F17. "Ask SlotZero" assistant (patients)**
+**F17. "Ask SlotZero" assistant (patients)** — amended by ADR-021: proposals are dry runs, not stored rows
 - A chat panel on patient pages. A patient types something like "a GP next Tuesday morning,
   my time" or "move my appointment with Dr. Meera to Friday afternoon".
 - **It proposes; the patient confirms.** The model can search and read, but it cannot book,
@@ -489,7 +489,6 @@ slotzero-mvp/               # v1; removed at parity (it stays in git history and
 | `sessions` | token_hash (PK), user_id, csrf_token, expires_at |
 | `rate_limits` | key, window_start, count; PK (key, window_start); upserted atomically |
 | `assistant_conversations` | id, user_id, messages (`jsonb`, raw API content blocks, append-only), created_at, updated_at |
-| `assistant_proposals` | id, conversation_id, user_id, kind (`book`/`cancel`/`reschedule`), payload, status, created_at |
 
 All instants are `timestamptz` values in UTC. Weekly hours are wall-clock times in the
 doctor's zone. Every foreign-key chain from `users` cascades on delete, so deleting a
@@ -567,7 +566,6 @@ except health.
 | `POST /demo/sessions` | public (rate-limited) | "Try as" a persona: create or reuse the visitor's sandbox and sign in |
 | `POST /demo/race` | sandbox users (rate-limited) | Run the race demo on a doctor in the caller's sandbox |
 | `POST /assistant/messages` | patient (rate-limited) | Send a message; returns the reply and any proposals |
-| `GET /assistant/conversations/{id}` | owner | Conversation history for display |
 | `GET /time/transitions?zone&from&to` | any | DST transitions, for the calendar and booking notes |
 | `GET /api/health` | public | Liveness and database check |
 

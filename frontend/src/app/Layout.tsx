@@ -4,6 +4,7 @@ import { Brand } from '../components/Brand'
 import { NotificationBell } from '../components/NotificationBell'
 import { useToast } from '../components/toast-context'
 import { DemoBanner } from '../components/DemoBanner'
+import { AssistantPanel } from '../features/assistant/AssistantPanel'
 import { PersonSwitcher } from '../features/demo/PersonSwitcher'
 import { useAuth } from './auth-context'
 
@@ -111,6 +112,7 @@ export function AppLayout() {
           <span>SlotZero · conflict-free scheduling</span>
           <span>Times shown in {user.timezone}</span>
         </footer>
+        {user.role === 'patient' && <AssistantPanel key={user.id} zone={user.timezone} />}
       </div>
     </div>
   )

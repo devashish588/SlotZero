@@ -3,6 +3,7 @@ import { apiFetch } from './client'
 import type {
   Appointment,
   AppointmentEvent,
+  AssistantResponse,
   Block,
   ClockChange,
   CalendarResponse,
@@ -161,6 +162,21 @@ export function useRace() {
     mutationFn: (doctorId: number) =>
       apiFetch<RaceResponse>('/demo/race', { method: 'POST', body: { doctor_id: doctorId } }),
     onSettled: refresh,
+  })
+}
+
+export function useAssistantStatus() {
+  return useQuery({
+    queryKey: ['assistant-status'],
+    queryFn: ({ signal }) => apiFetch<{ available: boolean }>('/assistant/status', { signal }),
+    staleTime: Infinity,
+  })
+}
+
+export function useAskAssistant() {
+  return useMutation({
+    mutationFn: (body: { conversation_id: number | null; message: string }) =>
+      apiFetch<AssistantResponse>('/assistant/messages', { method: 'POST', body }),
   })
 }
 

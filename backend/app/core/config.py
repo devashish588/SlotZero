@@ -17,6 +17,7 @@ class Settings:
     serverless: bool = False
     anthropic_api_key: str | None = None
     session_days: int = 7
+    assistant_daily_limit: int = 300
 
     @property
     def cookie_secure(self) -> bool:
@@ -47,4 +48,5 @@ def get_settings() -> Settings:
         env=_env_name(os.environ.get("SLOTZERO_ENV")),
         serverless=os.environ.get("VERCEL") == "1",
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
+        assistant_daily_limit=int(os.environ.get("SLOTZERO_ASSISTANT_DAILY_LIMIT") or 300),
     )
