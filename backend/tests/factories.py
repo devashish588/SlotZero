@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.db.models import Doctor, User, WeeklyHour
+from app.db.models import Appointment, Doctor, User, WeeklyHour
 from app.domain.scheduling import TimeRange, WeeklyHours
 
 CREATED = datetime(2027, 1, 1, tzinfo=UTC)
@@ -73,3 +73,37 @@ def make_doctor(
             )
     db.flush()
     return user
+
+
+def make_appointment(
+    db: Session,
+    *,
+    doctor: User,
+    patient: User,
+    start: datetime,
+    minutes: int = 30,
+    status: str = "confirmed",
+    key: str | None = None,
+) -> Appointment:
+    from datetime import timedelta
+
+    appt = Appointment(
+        doctor_id=doctor.id,
+        patient_id=patient.id,
+        start_at=start,
+        end_at=start + timedelta(minutes=minutes),
+        status=status,
+        idempotency_key=key or f"f-{start.isoformat()}-{patient.id}-{status}",
+        created_at=CREATED,
+        updated_at=CREATED,
+    )
+    db.add(appt)
+    db.flush()
+    return appt
+
+
+def make_block(db: Session, *, doctor: User, start: datetime, end: datetime) -> None:
+    from app.db.models import BlockedPeriod
+
+    db.add(BlockedPeriod(doctor_id=doctor.id, start_at=start, end_at=end, created_at=CREATED))
+    db.flush()

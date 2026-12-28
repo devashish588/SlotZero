@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 PATIENT_CHANGE_CUTOFF = timedelta(hours=2)
+MAX_DAYS_AHEAD = 90  # patients can book up to this many days ahead (their local calendar)
 CANCEL_REASON_MIN = 3
 CANCEL_REASON_MAX = 300
 
