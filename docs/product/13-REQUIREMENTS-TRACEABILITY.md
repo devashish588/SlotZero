@@ -52,13 +52,18 @@ lands. "Implemented (v2)" means code and a passing automated test exist on this 
 
 | Brief item | v2 implementation | Evidence | Status |
 |---|---|---|---|
-| 04.1 Login, separate dashboards, roles on the server | `/api/v1/auth/*`, `require role` deps, React role guards | `test_auth_api.py`, `test_roles.py`, `LoginPage.test.tsx`, e2e smoke | Implemented (v2, slice 1) |
-| 02 Conflicts: no overlap, adjacency allowed | `appointments_no_overlap` exclusion constraint; `overlaps()` half-open | `test_schema_constraints.py` (23P01, adjacency, cancelled, other doctor) | Database layer done; booking API in slice 2 |
-| 02 Repeated requests | `UNIQUE (patient_id, idempotency_key)` | `test_idempotency_key_unique_per_patient` | Database layer done; API in slice 2 |
-| 02 Appointment length 15/30/60, slot fits hours | `generate_slots`, `DURATIONS`, DB check | `test_scheduling.py`, Hypothesis property test, DB check test | Domain done; API in slices 2–3 |
-| 02 Doctor hours with several ranges | `validate_weekly_hours` | `test_scheduling.py` | Domain done; editor in slice 3 |
-| 03 Three IANA zones, UTC storage, DST gaps/folds rejected | `domain/zones.py`, `timestamptz`, zone CHECK | `test_zones.py`, DST slot tests | Domain done; display in slices 2–4 |
-| 02 Cancellation cutoff 2 h | `patient_can_change` | `test_policies.py` | Domain done; API in slice 2 |
-| 04.7 Plain-language errors, invalid input never crashes | one error body; 422/401/403/404/429 handlers | `test_app_basics.py` | Implemented (v2, slice 1) |
-| 04.8 Usable on a phone | responsive shell | e2e smoke on Pixel 7 profile | Shell only; pages in later slices |
-| 02 Blocked time, 02 History, 04.2–04.6 | — | — | Pending (slices 2–3) |
+| 04.1 Login, separate dashboards, roles on the server | `/api/v1/auth/*`, role dependencies, React role guards | `test_auth_api.py`, `test_roles.py`, `LoginPage.test.tsx`, e2e smoke | Implemented (v2, slice 1) |
+| 04.2 Browse, filter by name/specialization/availability, book, view only own | `services/doctors.py`, `services/appointments.py`, patient pages | `test_doctors_api.py`, `test_appointments_api.py`, `booking.spec.ts` | Implemented (v2, slice 2) |
+| 04.4 Slots generated from hours, blocks and bookings | `services/availability.py`, `domain/scheduling.py` | `test_availability.py`, property test | Implemented (v2, slice 2) |
+| 04.5 / 05 Backend re-check; one winner in a race | `services/booking.py`, doctor lock, `appointments_no_overlap` | `test_races.py`, `booking.spec.ts` race, [load test](../verification/V2-LOAD-TEST.md) | Implemented (v2, slice 2) |
+| 02 Conflicts: no overlap, adjacency allowed | Exclusion constraint; half-open `overlaps()` | `test_schema_constraints.py`, `test_booking_service.py` | Implemented (v2, slice 2) |
+| 02 Repeated requests | Idempotency key, reused by the UI on retry | `test_races.py`, `DoctorBookingPage.test.tsx` | Implemented (v2, slice 2) |
+| 02 Cancellation ≥ 2 h; slot freed | `cancel_by_patient` | `test_booking_service.py` (exact boundary), `booking.spec.ts` | Implemented (v2, slice 2) |
+| 02 Rescheduling checks first; original intact | `reschedule_by_patient` | `test_booking_service.py`, `AppointmentPage.test.tsx` | Implemented (v2, slice 2) |
+| 02 History | `appointment_events`, history on the appointment page | `test_appointments_api.py` | Implemented (v2, slice 2) |
+| 03.1, 03.2 Asha with Meera / Alex, correct times for both | UTC storage, `lib/time.ts` in the profile zone | `booking.spec.ts` (both pairs), `time.test.ts` | Implemented (v2, slice 2) |
+| 03.3 DST: gaps and folds rejected | `domain/zones.py`. Ambiguous local times are rejected, not guessed | `test_zones.py`, DST slot tests | Domain done; visible notes in slice 4 |
+| 05 Another patient's appointment | 404 with no data | `test_appointments_api.py`, `booking.spec.ts` | Implemented (v2, slice 2) |
+| 04.7 Useful states, plain errors, invalid input | One error body; loading, empty, error and confirm states | `test_app_basics.py`, `test_review_fixes.py`, page tests | Implemented for slices 1–2 |
+| 04.8 Usable on a phone | Responsive layout; next appointments first | e2e on a Pixel 7 profile | Implemented for patient pages |
+| 02 Doctor hours, appointment length, blocked time; 04.3 Doctor settings | Domain and database done | — | Pending (slice 3) |

@@ -49,6 +49,7 @@
 ## v2 snapshot (in progress)
 
 - Slice 1 (foundation) done: `backend/` FastAPI + PostgreSQL with the no-overlap exclusion constraint, strict IANA domain engine, auth API (sessions, CSRF, rate limits, security headers), seed data; `frontend/` React + TypeScript shell with sign-in; Docker Compose; CI (lint, types, tests, audits, e2e).
+- Slice 2 (patient booking) done: doctor search, live slots, race-safe booking, cancel, reschedule, history, doctor's bookings list. [Load test](verification/V2-LOAD-TEST.md): 50 simultaneous requests, exactly 1 booking.
 - Plans: [`docs/superpowers/plans/`](superpowers/plans/). Traceability: v2 section of [13-REQUIREMENTS-TRACEABILITY.md](product/13-REQUIREMENTS-TRACEABILITY.md).
 
 ## Current implementation snapshot (v1)

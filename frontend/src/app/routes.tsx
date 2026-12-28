@@ -1,6 +1,9 @@
 import type { RouteObject } from 'react-router'
 import { DoctorHome } from '../features/doctor/DoctorHome'
 import { LoginPage } from '../features/auth/LoginPage'
+import { AppointmentPage } from '../features/patient/AppointmentPage'
+import { AppointmentsPage } from '../features/patient/AppointmentsPage'
+import { ReschedulePage } from '../features/patient/ReschedulePage'
 import { DoctorBookingPage } from '../features/patient/DoctorBookingPage'
 import { FindDoctorsPage } from '../features/patient/FindDoctorsPage'
 import { PatientHome } from '../features/patient/PatientHome'
@@ -22,6 +25,9 @@ export const appRoutes: RouteObject[] = [
           { path: '/patient', element: <PatientHome /> },
           { path: '/patient/doctors', element: <FindDoctorsPage /> },
           { path: '/patient/doctors/:id', element: <DoctorBookingPage /> },
+          { path: '/patient/appointments', element: <AppointmentsPage /> },
+          { path: '/patient/appointments/:id', element: <AppointmentPage /> },
+          { path: '/patient/appointments/:id/reschedule', element: <ReschedulePage /> },
         ],
       },
     ],

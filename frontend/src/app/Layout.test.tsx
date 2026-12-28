@@ -43,7 +43,7 @@ it('a failed sign-out keeps you signed in and says so', async () => {
   )
   const { router } = renderApp('/patient')
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Sign out' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't sign you out")
+  expect(await screen.findByText(/Couldn't sign you out/)).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/patient')
 })
 

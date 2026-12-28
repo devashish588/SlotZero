@@ -9,6 +9,7 @@ const NAV = {
   patient: [
     { to: '/patient', label: 'Home', icon: '⌂', end: true },
     { to: '/patient/doctors', label: 'Find a doctor', icon: '⌕', end: false },
+    { to: '/patient/appointments', label: 'My appointments', icon: '▦', end: false },
   ],
   doctor: [{ to: '/doctor', label: 'Overview', icon: '▦', end: true }],
 } as const
