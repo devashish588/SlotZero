@@ -8,19 +8,24 @@ export function RequireRole({ role }: { role: Role }) {
   const { me, loading, error, retry } = useAuth()
   const location = useLocation()
   if (loading) return <PageLoader />
-  if (error)
-    return (
-      <main className="center-page">
-        <ErrorState message={error.message} onRetry={retry} />
-      </main>
-    )
+  if (error) return <SignInUnknown message={error.message} onRetry={retry} />
   if (!me) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   if (me.user.role !== role) return <Navigate to={homeFor(me.user.role)} replace />
-  return <Outlet />
+  return <Outlet key={me.user.id} /> // a different person starts from fresh pages
 }
 
 export function HomeRedirect() {
-  const { me, loading } = useAuth()
+  const { me, loading, error, retry } = useAuth()
   if (loading) return <PageLoader />
+  if (error) return <SignInUnknown message={error.message} onRetry={retry} />
   return <Navigate to={me ? homeFor(me.user.role) : '/login'} replace />
+}
+
+/** We couldn't find out who is signed in. That isn't the same as being signed out. */
+function SignInUnknown({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <main className="center-page">
+      <ErrorState message={message} onRetry={onRetry} />
+    </main>
+  )
 }

@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from sqlalchemy.orm import Session
 
 from app.core.clock import FixedClock
@@ -86,3 +87,28 @@ def test_load_doctor_missing_or_patient_is_none(db: Session) -> None:
     asha = make_patient(db)
     assert availability.load_doctor(db, asha.id) is None
     assert availability.load_doctor(db, 999_999) is None
+
+
+@pytest.mark.parametrize("kind", ["booking", "time off"])
+def test_a_slot_crossing_the_patients_midnight_sees_what_follows(db: Session, kind: str) -> None:
+    """13:00 New York is 23:30 in Kolkata, so the hour runs into the patient's next day."""
+    alex = make_doctor(db, email="alex@test.dev", zone="America/New_York", minutes=60)
+    start = datetime(2027, 1, 12, 18, 30, tzinfo=UTC)  # 13:30 New York
+    if kind == "booking":
+        asha = make_patient(db)
+        make_appointment(db, doctor=alex, patient=asha, start=start)
+    else:
+        end = start + timedelta(minutes=30)
+        make_block(db, doctor=alex, start=start, end=end)
+    db.commit()
+    doctor = availability.load_doctor(db, alex.id)
+    assert doctor is not None
+    slots = availability.slots_for_patient_day(
+        db,
+        doctor=doctor,
+        patient_zone="Asia/Kolkata",
+        patient_day=date(2027, 1, 12),
+        now=start - timedelta(days=2),
+    )
+    assert slots, "earlier times that day are open"
+    assert all(s.end <= start for s in slots)

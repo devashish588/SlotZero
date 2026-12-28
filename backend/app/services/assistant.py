@@ -4,9 +4,9 @@ tools run with the patient's own permissions and changes always wait for a perso
 from __future__ import annotations
 
 import logging
-import time
 from dataclasses import dataclass
 from datetime import datetime
+from time import monotonic
 from typing import Any
 
 import anthropic
@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 
 MODEL = "claude-opus-5-6"
 MAX_CALLS = 8
-MAX_SECONDS = 100
+MAX_SECONDS = 55  # for the whole turn; stays inside a 60-second function limit
 MAX_STORED_MESSAGES = 200
 
 # Frozen: anything that varies here would defeat prompt caching. Time and zone go in _context.
@@ -60,7 +60,8 @@ class Answer:
 
 
 def make_client(api_key: str) -> anthropic.Anthropic:
-    return anthropic.Anthropic(api_key=api_key, timeout=60.0, max_retries=1)
+    # No automatic retries: they can sleep for as long as the API asks, past our deadline.
+    return anthropic.Anthropic(api_key=api_key, timeout=MAX_SECONDS, max_retries=0)
 
 
 def _no_answer(message: str) -> AppError:
@@ -72,13 +73,13 @@ def _context(patient: AuthUser, now: datetime) -> dict[str, Any]:
     return {
         "role": "system",
         "content": (
-            f"The patient is {patient.full_name}, in {patient.timezone}. "
+            f"The patient is in {patient.timezone}. "
             f"Their local time is {local:%A} {local.day} {local:%B %Y, %H:%M}."
         ),
     }
 
 
-def _load(
+def load(
     factory: sessionmaker[Session], *, patient: AuthUser, conversation_id: int | None
 ) -> list[dict[str, Any]]:
     if conversation_id is None:
@@ -119,7 +120,7 @@ def _save(
             update(AssistantConversation)
             .where(
                 AssistantConversation.id == conversation_id,
-                func.jsonb_array_length(AssistantConversation.messages) == before,
+                func.json_array_length(AssistantConversation.messages) == before,
             )
             .values(messages=messages, updated_at=now)
             .returning(AssistantConversation.id)
@@ -129,7 +130,7 @@ def _save(
         return saved
 
 
-def _call(client: Any, messages: list[dict[str, Any]]) -> Any:
+def _call(client: Any, messages: list[dict[str, Any]], *, timeout: float) -> Any:
     try:
         return client.beta.messages.create(
             model=MODEL,
@@ -141,6 +142,7 @@ def _call(client: Any, messages: list[dict[str, Any]]) -> Any:
             cache_control={"type": "ephemeral"},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
+            timeout=timeout,
         )
     except anthropic.RateLimitError as exc:
         log.warning("assistant: rate limited by the API")
@@ -166,20 +168,21 @@ def ask(
     *,
     patient: AuthUser,
     conversation_id: int | None,
+    history: list[dict[str, Any]],
     text: str,
     now: datetime,
 ) -> Answer:
     """One patient message in, one reply out. A turn that fails is not saved."""
-    history = _load(factory, patient=patient, conversation_id=conversation_id)
     messages = [*history, {"role": "user", "content": text}, _context(patient, now)]
     tools = Toolbox(factory, patient, now)
-    deadline = time.monotonic() + MAX_SECONDS
+    deadline = monotonic() + MAX_SECONDS
     schema_retries = 1
 
     for _ in range(MAX_CALLS):
-        if time.monotonic() > deadline:
+        left = deadline - monotonic()
+        if left <= 0:
             break
-        response = _call(client, messages)
+        response = _call(client, messages, timeout=left)
         reason = response.stop_reason
         if reason == "schema_enforcement_failed" and schema_retries:
             schema_retries -= 1

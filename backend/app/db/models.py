@@ -20,7 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSON, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ZONE_CHECK = "timezone IN ('Asia/Kolkata', 'Europe/London', 'America/New_York')"
@@ -130,7 +130,7 @@ class Appointment(Base):
     idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
     cancel_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     cancelled_by: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
@@ -149,7 +149,7 @@ class AppointmentEvent(Base):
         BigInteger, ForeignKey("appointments.id", ondelete="CASCADE"), nullable=False, index=True
     )
     actor_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     action: Mapped[str] = mapped_column(Text, nullable=False)
     old_start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -182,7 +182,7 @@ class AssistantConversation(Base):
         BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     # Raw API messages, append-only: the API ties thinking blocks to the exact history.
-    messages: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    messages: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = _ts()
     updated_at: Mapped[datetime] = _ts()
 

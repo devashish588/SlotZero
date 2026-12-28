@@ -16,7 +16,7 @@ from app.db.queries import weekly_hour_rows
 from app.demo.personas import PERSONAS
 
 LIFETIME = timedelta(hours=24)
-CLEANUP_BATCH = 20
+CLEANUP_BATCH = 5
 
 
 def find(db: Session, *, token: str | None, now: datetime) -> Sandbox | None:

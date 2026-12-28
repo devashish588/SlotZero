@@ -121,3 +121,66 @@ it('a crash shows a friendly page, not a stack trace', async () => {
   expect(document.body.textContent).not.toMatch(/TypeError|node_modules/)
   quiet.mockRestore()
 })
+
+it('never shows one person the previous person\'s appointments', async () => {
+  const asha = meBody('patient')
+  const bob = { ...meBody('patient', 'Bob Lee'), csrf_token: 'csrf-2' }
+  bob.user = { ...bob.user, id: 2 }
+  let who = asha
+  const appointment = {
+    id: 9,
+    status: 'confirmed',
+    start_at: '2099-01-12T10:00:00Z',
+    end_at: '2099-01-12T10:30:00Z',
+    can_change: true,
+    cancel_reason: null,
+    doctor: { id: 7, full_name: 'Dr. Secret Visit', specialization: 'GP', timezone: 'Europe/London' },
+    patient: { id: 1, full_name: 'Asha Verma', timezone: 'Asia/Kolkata' },
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (url.endsWith('/auth/me')) return Promise.resolve(jsonResponse(200, who))
+      if (url.endsWith('/notifications')) return Promise.resolve(jsonResponse(200, { unread: 0, items: [] }))
+      // Bob's own list is slow to arrive.
+      if (url.includes('/appointments'))
+        return who === asha ? Promise.resolve(jsonResponse(200, [appointment])) : new Promise(() => undefined)
+      return Promise.resolve(jsonResponse(200, []))
+    }),
+  )
+  const { client } = renderApp('/patient/appointments')
+  expect(await screen.findByText(/Dr. Secret Visit/)).toBeInTheDocument()
+  who = bob // signed in from another tab
+  void client.refetchQueries({ queryKey: ['me'] })
+  expect(await screen.findByText('Bob Lee')).toBeInTheDocument()
+  expect(screen.queryByText(/Dr. Secret Visit/)).not.toBeInTheDocument()
+})
+
+it('changing time zone asks for date-based results again', async () => {
+  const urls: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      urls.push(url)
+      if (url.endsWith('/me')) return Promise.resolve(jsonResponse(200, meBody('patient')))
+      if (url.endsWith('/notifications')) return Promise.resolve(jsonResponse(200, { unread: 0, items: [] }))
+      return Promise.resolve(jsonResponse(200, []))
+    }),
+  )
+  renderApp('/patient/doctors')
+  const searches = () => urls.filter((u) => u.includes('/doctors')).length
+  const picker = await screen.findByLabelText('Your time zone')
+  await waitFor(() => expect(searches()).toBe(1))
+  await userEvent.setup().selectOptions(picker, 'Europe/London')
+  await waitFor(() => expect(searches()).toBe(2))
+})
+
+it('an outage on the front page is not treated as signed out', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: 'Down.' } }))),
+  )
+  const { router } = renderApp('/')
+  expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/')
+})

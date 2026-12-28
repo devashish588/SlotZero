@@ -11,6 +11,7 @@ from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.errors import AppError
+from app.db.engine import BUSY_MESSAGE, is_busy
 from app.schemas.common import ConflictOut, ErrorBody, ErrorDetail
 
 API_CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'"
@@ -82,10 +83,8 @@ def install_error_handlers(app: FastAPI, *, hsts: bool) -> None:
 
     @app.exception_handler(OperationalError)
     async def _busy(_: Request, exc: OperationalError) -> JSONResponse:
-        # 55P03: a lock took too long. 40P01: Postgres broke a deadlock. Both are safe to retry.
-        if getattr(exc.orig, "sqlstate", None) in ("55P03", "40P01"):
-            body = error_body("BUSY", "This calendar is busy. Please try again.")
-            return JSONResponse(body, status_code=503)
+        if is_busy(exc):
+            return JSONResponse(error_body("BUSY", BUSY_MESSAGE), status_code=503)
         raise exc  # anything else is a real failure: log it and answer 500 below
 
     @app.exception_handler(Exception)

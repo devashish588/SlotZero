@@ -6,7 +6,7 @@ import { AuthProvider } from '../app/AuthProvider'
 import { appRoutes } from '../app/routes'
 import { ToastProvider } from '../components/Toast'
 
-export function renderApp(path: string): ReturnType<typeof render> & { router: ReturnType<typeof createMemoryRouter> } {
+export function renderApp(path: string): ReturnType<typeof render> & { router: ReturnType<typeof createMemoryRouter>; client: QueryClient } {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
   const ui: ReactElement = (
@@ -18,7 +18,7 @@ export function renderApp(path: string): ReturnType<typeof render> & { router: R
       </AuthProvider>
     </QueryClientProvider>
   )
-  return { ...render(ui), router }
+  return { ...render(ui), router, client }
 }
 
 export function jsonResponse(status: number, body: unknown): Response {

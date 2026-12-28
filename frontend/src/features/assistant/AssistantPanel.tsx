@@ -99,6 +99,19 @@ function Chat({ zone, open }: { zone: string; open: boolean }) {
             ))}
           </div>
         ))}
+        {turns.length > 0 && !ask.isPending && (
+          <button
+            type="button"
+            className="button outline small"
+            onClick={() => {
+              setTurns([])
+              setConversation(null)
+              ask.reset()
+            }}
+          >
+            New chat
+          </button>
+        )}
         {ask.isPending && <p className="muted">Looking…</p>}
         {ask.error && (
           <p className="field-error" role="alert">

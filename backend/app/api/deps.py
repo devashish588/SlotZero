@@ -51,12 +51,20 @@ def client_ip(request: Request) -> str:
 
 
 def enforce_rate_limit(
-    factory: sessionmaker[Session], clock: Clock, *, key: str, limit: int, window: timedelta
+    factory: sessionmaker[Session],
+    clock: Clock,
+    *,
+    key: str,
+    limit: int,
+    window: timedelta,
+    message: str = rate_limit.TOO_MANY,
 ) -> None:
     """Count a hit in its own transaction, committed even when the limit is exceeded."""
     session = factory()
     try:
-        rate_limit.hit(session, key=key, limit=limit, window=window, now=clock.now())
+        rate_limit.hit(
+            session, key=key, limit=limit, window=window, now=clock.now(), message=message
+        )
     finally:
         session.commit()
         session.close()

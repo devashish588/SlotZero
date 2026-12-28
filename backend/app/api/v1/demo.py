@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.deps import (
     ClockDep,
@@ -18,6 +20,7 @@ from app.schemas.auth import MeResponse
 from app.schemas.demo import DemoSessionRequest, RaceAttempt, RaceRequest, RaceResponse
 from app.services import auth, race, sandbox
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/demo", tags=["demo"])
 SANDBOX_COOKIE = "slotzero_sandbox"
 HOUR = timedelta(hours=1)
@@ -41,9 +44,13 @@ def enter(
         enforce_rate_limit(
             factory, clock, key=f"sandbox:{client_ip(request)}", limit=10, window=HOUR
         )
+        try:
+            with unit_of_work(factory) as db:
+                sandbox.clean_up(db, now=now)
+        except SQLAlchemyError:
+            log.exception("demo cleanup failed; the next new visitor tries again")
     with unit_of_work(factory) as db:
         if mine is None:
-            sandbox.clean_up(db, now=now)
             mine, token = sandbox.create(db, now=now)
         user = sandbox.person(db, sandbox_id=mine.id, key=body.persona)
         session, csrf = auth.create_session(

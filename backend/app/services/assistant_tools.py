@@ -15,9 +15,11 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.errors import AppError
+from app.db.engine import BUSY_MESSAGE, is_busy
 from app.db.models import Appointment
 from app.domain.zones import to_zone
 from app.schemas.assistant import Proposal
@@ -166,6 +168,10 @@ class Toolbox:
             return ToolOutcome(f"Invalid input. {problems}", is_error=True)
         except AppError as exc:
             return ToolOutcome(exc.message, is_error=True)
+        except OperationalError as exc:
+            if not is_busy(exc):
+                raise
+            return ToolOutcome(BUSY_MESSAGE, is_error=True)
 
     def _local(self, instant: datetime, zone: str) -> str:
         local = to_zone(instant, zone)

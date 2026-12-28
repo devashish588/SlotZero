@@ -11,12 +11,14 @@ from app.api.deps import (
     PatientUser,
     PatientWriter,
     SettingsDep,
+    client_ip,
     enforce_rate_limit,
 )
 from app.core.errors import AppError
 from app.schemas.assistant import AssistantRequest, AssistantResponse, AssistantStatus
 from app.services import assistant
 
+HOUR, DAY = timedelta(hours=1), timedelta(days=1)
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
@@ -43,16 +45,34 @@ def send(
 ) -> AssistantResponse:
     if settings.anthropic_api_key is None:
         raise AppError(503, "ASSISTANT_UNAVAILABLE", "The assistant isn't available right now.")
-    for key, limit, window in (
-        (f"assistant:{user.id}", 20, timedelta(hours=1)),
-        ("assistant:everyone", settings.assistant_daily_limit, timedelta(days=1)),
+    address = client_ip(request)  # accounts are free, so a person's own limit isn't enough
+    for key, limit, window, message in (
+        (f"assistant:{user.id}", 20, HOUR, "You've sent a lot of messages. Try again in an hour."),
+        (f"assistant-ip:{address}", 30, HOUR, "You've sent a lot of messages. Try again later."),
+        (
+            f"assistant-ip-day:{address}",
+            60,
+            DAY,
+            "You've used today's messages. Come back tomorrow.",
+        ),
     ):
-        enforce_rate_limit(factory, clock, key=key, limit=limit, window=window)
+        enforce_rate_limit(factory, clock, key=key, limit=limit, window=window, message=message)
+    history = assistant.load(factory, patient=user, conversation_id=body.conversation_id)
+    # The shared budget is spent only on requests that really reach the model.
+    enforce_rate_limit(
+        factory,
+        clock,
+        key="assistant:everyone",
+        limit=settings.assistant_daily_limit,
+        window=DAY,
+        message="The assistant has reached its limit for today. You can still book from the menu.",
+    )
     answer = assistant.ask(
         _client(request, settings.anthropic_api_key),
         factory,
         patient=user,
         conversation_id=body.conversation_id,
+        history=history,
         text=body.message,
         now=clock.now(),
     )

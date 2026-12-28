@@ -19,7 +19,8 @@ the same task, and don't mark anything verified without running it.
 
 ## Status — 2026-12-28
 
-- **Built and tested:** slices 1–7 of the PRD.
+- **Built and tested:** slices 1–7 of the PRD. An independent review of slices 4–6 found no critical
+  problems; its four important and nine minor findings are fixed.
 - **Not done:** v2 isn't deployed; the assistant hasn't talked to the real Claude API; the load
   test hasn't been run against a deployment; no testing on real phones or with a screen reader.
 - **Next:** slice 8, the production switch, only when the owner says so.

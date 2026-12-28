@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Appointment, BlockedPeriod, Doctor, User, WeeklyHour
 from app.db.queries import hours_for
-from app.domain.scheduling import Interval, Slot, WeeklyHours, generate_slots
+from app.domain.scheduling import DURATIONS, Interval, Slot, WeeklyHours, generate_slots
 from app.domain.zones import local_to_utc, to_zone
 
 __all__ = [
@@ -174,6 +174,8 @@ def load_calendars(
 ) -> list[DoctorCalendar]:
     """Calendars for many doctors in three queries, however many doctors or days there are."""
     ids = [d.id for d in doctors]
+    # A slot starting just before ``end`` runs past it, so look one appointment further.
+    end += timedelta(minutes=max(DURATIONS))
     hours: dict[int, list[WeeklyHour]] = defaultdict(list)
     for row in db.scalars(select(WeeklyHour).where(WeeklyHour.doctor_id.in_(ids))):
         hours[row.doctor_id].append(row)

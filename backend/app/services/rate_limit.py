@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 
+TOO_MANY = "Too many attempts. Try again in a few minutes."
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
@@ -21,7 +22,15 @@ def window_start(now: datetime, window: timedelta) -> datetime:
     return _EPOCH + elapsed * window
 
 
-def hit(db: Session, *, key: str, limit: int, window: timedelta, now: datetime) -> None:
+def hit(
+    db: Session,
+    *,
+    key: str,
+    limit: int,
+    window: timedelta,
+    now: datetime,
+    message: str = TOO_MANY,
+) -> None:
     count = db.execute(
         text(
             "INSERT INTO rate_limits (key, window_start, count) VALUES (:key, :start, 1) "
@@ -31,7 +40,7 @@ def hit(db: Session, *, key: str, limit: int, window: timedelta, now: datetime) 
         {"key": key, "start": window_start(now, window)},
     ).scalar_one()
     if count > limit:
-        raise AppError(429, "RATE_LIMITED", "Too many attempts. Try again in a few minutes.")
+        raise AppError(429, "RATE_LIMITED", message)
 
 
 def check(db: Session, *, key: str, limit: int, window: timedelta, now: datetime) -> None:
@@ -41,4 +50,4 @@ def check(db: Session, *, key: str, limit: int, window: timedelta, now: datetime
         {"key": key, "start": window_start(now, window)},
     ).scalar()
     if count is not None and count >= limit:
-        raise AppError(429, "RATE_LIMITED", "Too many attempts. Try again in a few minutes.")
+        raise AppError(429, "RATE_LIMITED", TOO_MANY)

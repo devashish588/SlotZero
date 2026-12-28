@@ -8,10 +8,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.errors import AppError
-from app.db.engine import unit_of_work
+from app.db.engine import is_busy, unit_of_work
 from app.services import booking, sandbox
 from app.services.auth import AuthUser
 from app.services.doctors import next_available, visible_doctor
@@ -70,6 +71,10 @@ def run(
             outcome = "confirmed"
         except AppError as exc:
             outcome = exc.code
+        except OperationalError as exc:
+            if not is_busy(exc):
+                raise
+            outcome = "BUSY"
         return Attempt(bot.full_name, outcome, round((time.perf_counter() - started) * 1000, 1))
 
     with ThreadPoolExecutor(max_workers=RACERS) as pool:

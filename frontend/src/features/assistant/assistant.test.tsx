@@ -116,3 +116,14 @@ it('is honest when no key is configured', async () => {
   expect(await screen.findByText('Assistant unavailable')).toBeInTheDocument()
   await waitFor(() => expect(screen.queryByLabelText('Your message')).not.toBeInTheDocument())
 })
+
+it('can start a new chat', async () => {
+  const user = await ask()
+  await screen.findByText('Tuesday at 15:30 is open.')
+  await user.click(screen.getByRole('button', { name: 'New chat' }))
+  expect(screen.queryByText('Tuesday at 15:30 is open.')).not.toBeInTheDocument()
+  await user.type(screen.getByLabelText('Your message'), 'hello')
+  await user.click(screen.getByRole('button', { name: 'Send' }))
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1]?.body).toEqual({ conversation_id: null, message: 'hello' })
+})

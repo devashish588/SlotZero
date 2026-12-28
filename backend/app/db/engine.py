@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -41,6 +42,12 @@ def unit_of_work(factory: sessionmaker[Session]) -> Iterator[Session]:
 
 
 LOCK_TIMEOUT_MS = 10_000
+BUSY_MESSAGE = "This calendar is busy. Please try again."
+
+
+def is_busy(exc: OperationalError) -> bool:
+    """55P03: a lock took too long. 40P01: Postgres broke a deadlock. Both are safe to retry."""
+    return getattr(exc.orig, "sqlstate", None) in ("55P03", "40P01")
 
 
 def _wait_limit(session: Session) -> None:

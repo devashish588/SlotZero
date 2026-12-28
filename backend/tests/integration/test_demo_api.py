@@ -4,9 +4,11 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.clock import FixedClock
+from app.db.engine import lock_doctor, unit_of_work
 from app.db.models import Appointment, Sandbox, User
 from tests.conftest import signup
 from tests.factories import make_doctor
@@ -163,3 +165,27 @@ def test_race_is_limited_per_sandbox(client: TestClient) -> None:
     csrf = enter(client, "asha")["csrf_token"]
     meera = doctors(client)["Dr. Meera Sharma"]
     assert [race(client, csrf, meera).status_code for _ in range(6)] == [200] * 5 + [429]
+
+
+def test_a_race_bot_that_times_out_is_a_refusal_not_a_crash(
+    client: TestClient, session_factory: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    csrf = client.post("/api/v1/demo/sessions", json={"persona": "asha"}).json()["csrf_token"]
+    doctor_id = client.get("/api/v1/doctors").json()[0]["id"]
+    monkeypatch.setattr("app.db.engine.LOCK_TIMEOUT_MS", 200)
+    with unit_of_work(session_factory) as holder:
+        lock_doctor(holder, doctor_id)
+        body = {"doctor_id": doctor_id}
+        response = client.post("/api/v1/demo/race", json=body, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 200, response.text
+    assert {a["outcome"] for a in response.json()["attempts"]} == {"BUSY"}
+
+
+def test_a_failed_cleanup_does_not_stop_a_new_visitor(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise OperationalError("delete", {}, Exception("too slow"))
+
+    monkeypatch.setattr("app.services.sandbox.clean_up", broken)
+    assert client.post("/api/v1/demo/sessions", json={"persona": "asha"}).status_code == 200

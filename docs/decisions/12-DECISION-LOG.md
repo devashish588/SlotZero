@@ -145,3 +145,10 @@ This log records current decisions and makes assumptions explicit. Status descri
 **Decision:** The assistant's propose tools run the real booking code in a transaction that is always rolled back. The confirmation card calls the ordinary endpoints. There is no `assistant_proposals` table and no endpoint for reading old chats.
 **Reason:** Every booking rule applies without being written twice, and no path from the model can commit a change. The ordinary endpoints re-check everything on confirmation, so stored proposals would add nothing.
 **Consequence:** A chat lasts as long as its page. Proposing briefly takes the same locks as a real booking.
+
+## ADR-022 — v2: Assistant limits also count by address, and a turn has 55 seconds (amends PRD F17)
+
+**Status:** Accepted (builder's call, raised in code review, flagged to the user), 2026-12-28
+**Decision:** Besides 20 messages an hour per patient, one internet address gets 30 an hour and 60 a day. The shared daily cap counts only messages that reach the model. A whole turn, all model calls included, has 55 seconds, with no automatic retries.
+**Reason:** Demo accounts are free, so one script could use up everyone's daily limit without a single model call. Automatic retries could wait far past the hosting time limit.
+**Consequence:** People behind one shared address share its allowance. A long request can time out; the message is kept so it can be resent.
