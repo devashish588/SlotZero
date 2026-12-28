@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.security import hash_password
 from app.db.models import Appointment, Doctor, User, WeeklyHour
 from app.domain.scheduling import TimeRange, WeeklyHours
+from app.services.auth import AuthUser
 
 CREATED = datetime(2027, 1, 1, tzinfo=UTC)
 WEEKDAY_HOURS: WeeklyHours = {
@@ -107,3 +108,16 @@ def make_block(db: Session, *, doctor: User, start: datetime, end: datetime) -> 
 
     db.add(BlockedPeriod(doctor_id=doctor.id, start_at=start, end_at=end, created_at=CREATED))
     db.flush()
+
+
+def as_auth(user: User) -> AuthUser:
+
+    return AuthUser(
+        id=user.id,
+        full_name=user.full_name,
+        email=user.email,
+        role=user.role,
+        timezone=user.timezone,
+        sandbox_id=user.sandbox_id,
+        csrf_token="test",
+    )
