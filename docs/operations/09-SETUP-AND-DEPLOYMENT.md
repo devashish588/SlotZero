@@ -19,7 +19,9 @@ everything else to the Vite app on one domain. Required, by the user:
 1. Create a Neon Postgres database (Vercel → Storage), so `DATABASE_URL` is set for Preview.
 2. Add the same `DATABASE_URL` as a GitHub Actions secret; `.github/workflows/db.yml` then
    migrates on push (and seeds on manual run).
-3. Set the Vercel project's Root Directory to the repository root.
+3. Create a second Vercel project for v2 from the same repository, leaving Root Directory at its
+   default (the repository root). The original project keeps `slotzero-mvp` as its Root Directory
+   and goes on serving v1 from `master`, so its builds of this branch are expected to fail.
 4. For the assistant: add a Claude API key with a spending limit as `ANTHROPIC_API_KEY` in Vercel.
    Without it the rest of the app works and the chat says it's unavailable.
 
