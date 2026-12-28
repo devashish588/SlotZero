@@ -32,3 +32,13 @@ def hit(db: Session, *, key: str, limit: int, window: timedelta, now: datetime) 
     ).scalar_one()
     if count > limit:
         raise AppError(429, "RATE_LIMITED", "Too many attempts. Try again in a few minutes.")
+
+
+def check(db: Session, *, key: str, limit: int, window: timedelta, now: datetime) -> None:
+    """Raise if ``key`` already reached ``limit`` in this window, without counting a hit."""
+    count = db.execute(
+        text("SELECT count FROM rate_limits WHERE key = :key AND window_start = :start"),
+        {"key": key, "start": window_start(now, window)},
+    ).scalar()
+    if count is not None and count >= limit:
+        raise AppError(429, "RATE_LIMITED", "Too many attempts. Try again in a few minutes.")

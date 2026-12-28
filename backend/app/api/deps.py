@@ -62,6 +62,14 @@ def enforce_rate_limit(
         session.close()
 
 
+def ensure_under_limit(
+    factory: sessionmaker[Session], clock: Clock, *, key: str, limit: int, window: timedelta
+) -> None:
+    """Refuse when a failure counter already reached its limit; counts nothing."""
+    with factory() as session:
+        rate_limit.check(session, key=key, limit=limit, window=window, now=clock.now())
+
+
 def current_user(request: Request, factory: Factory, clock: ClockDep) -> AuthUser:
     token = request.cookies.get(SESSION_COOKIE)
     user = None

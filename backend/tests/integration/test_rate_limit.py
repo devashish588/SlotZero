@@ -28,3 +28,14 @@ def test_keys_are_independent(db: Session, clock: FixedClock) -> None:
     for _ in range(3):
         hit(db, key="a", limit=3, window=WINDOW, now=clock.now())
     hit(db, key="b", limit=3, window=WINDOW, now=clock.now())
+
+
+def test_check_raises_at_limit_without_counting(db: Session, clock: FixedClock) -> None:
+    from app.services.rate_limit import check
+
+    for _ in range(3):
+        hit(db, key="c", limit=10, window=WINDOW, now=clock.now())
+    check(db, key="c", limit=4, window=WINDOW, now=clock.now())
+    with pytest.raises(AppError):
+        check(db, key="c", limit=3, window=WINDOW, now=clock.now())
+    check(db, key="unused", limit=1, window=WINDOW, now=clock.now())

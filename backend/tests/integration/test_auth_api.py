@@ -153,3 +153,30 @@ def test_expired_session_is_401(client: TestClient, clock: FixedClock) -> None:
     signup(client)
     clock.advance(timedelta(days=8))
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_successful_logins_do_not_lock_the_account(client: TestClient) -> None:
+    signup(client)
+    for _ in range(12):
+        client.cookies.clear()
+        ok = client.post(
+            "/api/v1/auth/login", json={"email": "asha@test.dev", "password": "password-123"}
+        )
+        assert ok.status_code == 200
+    wrong = client.post(
+        "/api/v1/auth/login", json={"email": "asha@test.dev", "password": "wrong-password"}
+    )
+    assert wrong.status_code == 401
+
+
+def test_ten_failures_lock_that_account_for_this_ip(client: TestClient) -> None:
+    signup(client)
+    client.cookies.clear()
+    for _ in range(10):
+        client.post(
+            "/api/v1/auth/login", json={"email": "asha@test.dev", "password": "wrong-pass1"}
+        )
+    locked = client.post(
+        "/api/v1/auth/login", json={"email": "asha@test.dev", "password": "password-123"}
+    )
+    assert locked.status_code == 429

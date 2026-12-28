@@ -13,6 +13,7 @@ from app.api.deps import (
     SettingsDep,
     client_ip,
     enforce_rate_limit,
+    ensure_under_limit,
 )
 from app.core.config import Settings
 from app.core.errors import AppError
@@ -93,12 +94,16 @@ def login(
     settings: SettingsDep,
 ) -> MeResponse:
     ip, email = client_ip(request), auth.normalize_email(body.email)
+    failures_key = f"login-failed:{ip}:{email}"
+    # Every attempt counts toward the per-IP flood limit; only failures lock an account.
     enforce_rate_limit(factory, clock, key=f"login:{ip}", limit=30, window=LOGIN_WINDOW)
-    enforce_rate_limit(factory, clock, key=f"login:{ip}:{email}", limit=10, window=LOGIN_WINDOW)
+    ensure_under_limit(factory, clock, key=failures_key, limit=10, window=LOGIN_WINDOW)
     with unit_of_work(factory) as db:
         user = auth.authenticate(db, email=body.email, password=body.password)
-        if user is None:
-            raise AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.")
+    if user is None:
+        enforce_rate_limit(factory, clock, key=failures_key, limit=10, window=LOGIN_WINDOW)
+        raise AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.")
+    with unit_of_work(factory) as db:
         token, csrf = auth.create_session(
             db, user_id=user.id, now=clock.now(), days=settings.session_days
         )

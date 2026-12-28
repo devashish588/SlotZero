@@ -40,8 +40,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: async () => {
         await apiFetch<void>('/auth/logout', { method: 'POST' }).catch(() => undefined)
         setCsrfToken(null)
-        queryClient.clear()
+        // Keep the observed "me" query (clear() would detach it and leave the old user on
+        // screen); set it to signed-out and drop every other cached response.
         queryClient.setQueryData(ME_KEY, null)
+        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== ME_KEY[0] })
       },
       setTimezone: async (zone) =>
         accept(await apiFetch<Me>('/me', { method: 'PATCH', body: { timezone: zone } })),
