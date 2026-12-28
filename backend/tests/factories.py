@@ -1,0 +1,74 @@
+"""Test data builders. All data is fictional."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, time
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.db.models import Doctor, User, WeeklyHour
+from app.domain.scheduling import TimeRange, WeeklyHours
+
+CREATED = datetime(2027, 1, 1, tzinfo=UTC)
+WEEKDAY_HOURS: WeeklyHours = {
+    d: [TimeRange(time(9, 0), time(12, 0)), TimeRange(time(13, 0), time(17, 0))] for d in range(5)
+}
+
+
+def make_patient(
+    db: Session,
+    *,
+    email: str = "asha@test.dev",
+    zone: str = "Asia/Kolkata",
+    full_name: str = "Asha Verma",
+    password_hash: str = "!",
+    sandbox_id: UUID | None = None,
+) -> User:
+    user = User(
+        full_name=full_name,
+        email=email,
+        password_hash=password_hash,
+        role="patient",
+        timezone=zone,
+        sandbox_id=sandbox_id,
+        created_at=CREATED,
+    )
+    db.add(user)
+    db.flush()
+    return user
+
+
+def make_doctor(
+    db: Session,
+    *,
+    email: str = "meera@test.dev",
+    zone: str = "Europe/London",
+    full_name: str = "Dr. Meera Sharma",
+    specialization: str = "General Practitioner",
+    minutes: int = 30,
+    hours: WeeklyHours | None = None,
+    password_hash: str = "!",
+    sandbox_id: UUID | None = None,
+) -> User:
+    user = User(
+        full_name=full_name,
+        email=email,
+        password_hash=password_hash,
+        role="doctor",
+        timezone=zone,
+        sandbox_id=sandbox_id,
+        created_at=CREATED,
+    )
+    db.add(user)
+    db.flush()
+    db.add(Doctor(user_id=user.id, specialization=specialization, consultation_minutes=minutes))
+    for weekday, ranges in (WEEKDAY_HOURS if hours is None else hours).items():
+        for item in ranges:
+            db.add(
+                WeeklyHour(
+                    doctor_id=user.id, weekday=weekday, start_local=item.start, end_local=item.end
+                )
+            )
+    db.flush()
+    return user

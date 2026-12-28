@@ -1,0 +1,45 @@
+"""Engine, sessions, transactions and the per-doctor advisory lock."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any
+
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
+
+from app.core.config import Settings
+
+
+def make_engine(settings: Settings) -> Engine:
+    kwargs: dict[str, Any] = {"pool_pre_ping": True}
+    if settings.serverless:
+        # Serverless functions shouldn't hold pools; Neon's pooler (PgBouncer, transaction
+        # mode) also can't keep server-side prepared statements.
+        kwargs = {"poolclass": NullPool, "connect_args": {"prepare_threshold": None}}
+    return create_engine(settings.database_url, **kwargs)
+
+
+def make_sessionmaker(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(bind=engine, expire_on_commit=False, autoflush=False)
+
+
+@contextmanager
+def unit_of_work(factory: sessionmaker[Session]) -> Iterator[Session]:
+    """One transaction: commit on success, roll back on any error."""
+    session = factory()
+    try:
+        yield session
+        session.commit()
+    except BaseException:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+def lock_doctor(session: Session, doctor_id: int) -> None:
+    """Serialize every write to one doctor's calendar until the transaction ends."""
+    session.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": doctor_id})
