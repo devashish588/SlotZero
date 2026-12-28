@@ -63,6 +63,15 @@ def list_for(
     return _rows(db, query)
 
 
+def confirmed_between(
+    db: Session, *, viewer: AuthUser, start: datetime, end: datetime
+) -> list[AppointmentRow]:
+    query = _base(viewer).where(
+        Appointment.status == "confirmed", Appointment.start_at < end, Appointment.end_at > start
+    )
+    return _rows(db, query.order_by(Appointment.start_at))
+
+
 def get_for(db: Session, *, viewer: AuthUser, appointment_id: int) -> AppointmentRow:
     rows = _rows(db, _base(viewer).where(Appointment.id == appointment_id))
     if not rows:

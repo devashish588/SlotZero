@@ -8,7 +8,7 @@ from typing import Annotated
 from pydantic import AfterValidator, AwareDatetime, BaseModel, PlainSerializer
 
 
-def _storable(value: str) -> str:
+def storable(value: str) -> str:
     """Reject text Postgres can't hold (NUL, lone surrogates) before it reaches the database."""
     if "\x00" in value:
         raise ValueError("contains a character that isn't allowed")
@@ -20,16 +20,7 @@ def _storable(value: str) -> str:
 
 
 # Use for every free-text field that comes from a client.
-SafeStr = Annotated[str, AfterValidator(_storable)]
-
-
-class ErrorDetail(BaseModel):
-    code: str
-    message: str
-
-
-class ErrorBody(BaseModel):
-    error: ErrorDetail
+SafeStr = Annotated[str, AfterValidator(storable)]
 
 
 def _to_utc(value: datetime) -> datetime:
@@ -46,3 +37,20 @@ UtcDatetime = Annotated[
     AfterValidator(_to_utc),
     PlainSerializer(_iso_z, return_type=str, when_used="json"),
 ]
+
+
+class ConflictOut(BaseModel):
+    id: int
+    patient_name: str
+    start_at: UtcDatetime
+    end_at: UtcDatetime
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    conflicts: list[ConflictOut] | None = None
+
+
+class ErrorBody(BaseModel):
+    error: ErrorDetail

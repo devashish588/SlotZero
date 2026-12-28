@@ -94,7 +94,7 @@ def make_appointment(
         start_at=start,
         end_at=start + timedelta(minutes=minutes),
         status=status,
-        idempotency_key=key or f"f-{start.isoformat()}-{patient.id}-{status}",
+        idempotency_key=key or f"f-{doctor.id}-{start.isoformat()}-{status}",
         created_at=CREATED,
         updated_at=CREATED,
     )

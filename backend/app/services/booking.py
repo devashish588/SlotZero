@@ -190,60 +190,60 @@ def book(
     return BookingResult(appointment, created=True)
 
 
-def _own_locked(db: Session, *, patient: AuthUser, appointment_id: int) -> Appointment:
+def own_appointment(db: Session, *, viewer: AuthUser, appointment_id: int) -> Appointment:
+    """The appointment, if the viewer is its patient or its doctor; otherwise 404."""
     appt = db.get(Appointment, appointment_id)
-    if appt is None or appt.patient_id != patient.id:
+    owner = (
+        None if appt is None else (appt.doctor_id if viewer.role == "doctor" else appt.patient_id)
+    )
+    if appt is None or owner != viewer.id:
         raise not_found()
+    return appt
+
+
+def _own_locked(db: Session, *, viewer: AuthUser, appointment_id: int) -> Appointment:
+    appt = own_appointment(db, viewer=viewer, appointment_id=appointment_id)
     lock_doctor(db, appt.doctor_id)
     db.refresh(appt, with_for_update=True)
     return appt
 
 
-def cancel_by_patient(
-    db: Session, *, patient: AuthUser, appointment_id: int, now: datetime
+def _cancel(
+    db: Session, *, appt: Appointment, actor: AuthUser, now: datetime, reason: str | None = None
 ) -> Appointment:
-    appt = _own_locked(db, patient=patient, appointment_id=appointment_id)
-    if appt.status != "confirmed":
-        raise AppError(409, "ALREADY_CANCELLED", "This appointment is already cancelled.")
-    if not patient_can_change(appt.start_at, now):
-        raise AppError(
-            409,
-            "CANCEL_WINDOW_CLOSED",
-            "Appointments can be cancelled up to 2 hours before they start.",
-        )
     appt.status = "cancelled"
-    appt.cancelled_by = patient.id
+    appt.cancelled_by = actor.id
+    appt.cancel_reason = reason
     appt.updated_at = now
     _event(
         db,
         appointment_id=appt.id,
-        actor_id=patient.id,
+        actor_id=actor.id,
         action="cancelled",
         now=now,
         old_start=appt.start_at,
+        reason=reason,
     )
     db.flush()
     return appt
 
 
-def reschedule_by_patient(
-    db: Session, *, patient: AuthUser, appointment_id: int, new_start_at: datetime, now: datetime
+def _move(
+    db: Session,
+    *,
+    appt: Appointment,
+    actor: AuthUser,
+    new_start_at: datetime,
+    now: datetime,
+    reason: str | None = None,
 ) -> Appointment:
-    appt = _own_locked(db, patient=patient, appointment_id=appointment_id)
-    if appt.status != "confirmed":
-        raise AppError(409, "NOT_CONFIRMED", "Only confirmed appointments can be rescheduled.")
-    if not patient_can_change(appt.start_at, now):
-        raise AppError(
-            409,
-            "CHANGE_WINDOW_CLOSED",
-            "Appointments can be rescheduled up to 2 hours before they start.",
-        )
+    """Shared by patients and doctors; any failure leaves the original untouched."""
     if new_start_at == appt.start_at:
-        raise AppError(409, "SAME_TIME", "Your appointment is already at that time.")
-    doctor = visible_doctor(db, viewer=patient, doctor_id=appt.doctor_id)
+        raise AppError(409, "SAME_TIME", "The appointment is already at that time.")
+    doctor = visible_doctor(db, viewer=actor, doctor_id=appt.doctor_id)
     slot = require_open_slot(
         db,
-        viewer=patient,
+        viewer=actor,
         doctor=doctor,
         start_at=new_start_at,
         now=now,
@@ -260,11 +260,74 @@ def reschedule_by_patient(
     _event(
         db,
         appointment_id=appt.id,
-        actor_id=patient.id,
+        actor_id=actor.id,
         action="rescheduled",
         now=now,
         old_start=old_start,
         new_start=slot.start,
+        reason=reason,
     )
     db.flush()
     return appt
+
+
+def cancel_by_patient(
+    db: Session, *, patient: AuthUser, appointment_id: int, now: datetime
+) -> Appointment:
+    appt = _own_locked(db, viewer=patient, appointment_id=appointment_id)
+    if appt.status != "confirmed":
+        raise AppError(409, "ALREADY_CANCELLED", "This appointment is already cancelled.")
+    if not patient_can_change(appt.start_at, now):
+        raise AppError(
+            409,
+            "CANCEL_WINDOW_CLOSED",
+            "Appointments can be cancelled up to 2 hours before they start.",
+        )
+    return _cancel(db, appt=appt, actor=patient, now=now)
+
+
+def reschedule_by_patient(
+    db: Session, *, patient: AuthUser, appointment_id: int, new_start_at: datetime, now: datetime
+) -> Appointment:
+    appt = _own_locked(db, viewer=patient, appointment_id=appointment_id)
+    if appt.status != "confirmed":
+        raise AppError(409, "NOT_CONFIRMED", "Only confirmed appointments can be rescheduled.")
+    if not patient_can_change(appt.start_at, now):
+        raise AppError(
+            409,
+            "CHANGE_WINDOW_CLOSED",
+            "Appointments can be rescheduled up to 2 hours before they start.",
+        )
+    return _move(db, appt=appt, actor=patient, new_start_at=new_start_at, now=now)
+
+
+def _doctors_changeable(
+    db: Session, *, doctor: AuthUser, appointment_id: int, now: datetime
+) -> Appointment:
+    appt = _own_locked(db, viewer=doctor, appointment_id=appointment_id)
+    if appt.status != "confirmed":
+        raise AppError(409, "ALREADY_CANCELLED", "This appointment is already cancelled.")
+    if appt.start_at <= now:
+        raise AppError(409, "ALREADY_STARTED", "This appointment has already started.")
+    return appt
+
+
+def cancel_by_doctor(
+    db: Session, *, doctor: AuthUser, appointment_id: int, reason: str, now: datetime
+) -> Appointment:
+    """No 2-hour cutoff for doctors, but the patient always gets a reason."""
+    appt = _doctors_changeable(db, doctor=doctor, appointment_id=appointment_id, now=now)
+    return _cancel(db, appt=appt, actor=doctor, now=now, reason=reason)
+
+
+def reschedule_by_doctor(
+    db: Session,
+    *,
+    doctor: AuthUser,
+    appointment_id: int,
+    new_start_at: datetime,
+    reason: str,
+    now: datetime,
+) -> Appointment:
+    appt = _doctors_changeable(db, doctor=doctor, appointment_id=appointment_id, now=now)
+    return _move(db, appt=appt, actor=doctor, new_start_at=new_start_at, now=now, reason=reason)

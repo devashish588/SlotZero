@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.errors import AppError
+from app.schemas.common import ConflictOut, ErrorBody, ErrorDetail
 
 API_CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'"
 
@@ -60,7 +61,9 @@ _STATUS_CODES = {
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(error_body(exc.code, exc.message), status_code=exc.status)
+        conflicts = [ConflictOut(**vars(c)) for c in exc.conflicts] if exc.conflicts else None
+        body = ErrorBody(error=ErrorDetail(code=exc.code, message=exc.message, conflicts=conflicts))
+        return JSONResponse(body.model_dump(mode="json", exclude_none=True), status_code=exc.status)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:

@@ -129,6 +129,12 @@ def me(user: CurrentUser) -> MeResponse:
 
 @router.patch("/me")
 def update_me(body: TimezoneRequest, user: CsrfUser, factory: Factory) -> MeResponse:
+    if user.role == "doctor":
+        # A doctor's hours are wall-clock times, so their zone changes only with the schedule
+        # check that protects existing bookings.
+        raise AppError(
+            409, "USE_DOCTOR_SETTINGS", "Change your time zone together with your working hours."
+        )
     with unit_of_work(factory) as db:
         auth.set_timezone(db, user_id=user.id, zone=body.timezone)
     return me_response(

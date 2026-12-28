@@ -30,7 +30,7 @@ WRITE_LIMIT = 30
 WRITE_WINDOW = timedelta(hours=1)
 
 
-def _out(row: appointments.AppointmentRow, now: datetime) -> AppointmentOut:
+def appointment_out(row: appointments.AppointmentRow, now: datetime) -> AppointmentOut:
     a = row.appointment
     return AppointmentOut(
         id=a.id,
@@ -77,7 +77,9 @@ def book(
             idempotency_key=body.idempotency_key,
             now=now,
         )
-        out = _out(appointments.get_for(db, viewer=user, appointment_id=result.appointment.id), now)
+        out = appointment_out(
+            appointments.get_for(db, viewer=user, appointment_id=result.appointment.id), now
+        )
     if not result.created:
         response.status_code = status.HTTP_200_OK
     return out
@@ -93,7 +95,7 @@ def list_appointments(
     now = clock.now()
     with factory() as db:
         rows = appointments.list_for(db, viewer=user, when=when, now=now)
-        return [_out(r, now) for r in rows]
+        return [appointment_out(r, now) for r in rows]
 
 
 @router.get("/appointments/{appointment_id}")
@@ -102,7 +104,7 @@ def get_appointment(
 ) -> AppointmentOut:
     with factory() as db:
         row = appointments.get_for(db, viewer=user, appointment_id=appointment_id)
-        return _out(row, clock.now())
+        return appointment_out(row, clock.now())
 
 
 @router.get("/appointments/{appointment_id}/history")
@@ -131,7 +133,9 @@ def cancel(
     now = clock.now()
     with unit_of_work(factory) as db:
         booking.cancel_by_patient(db, patient=user, appointment_id=appointment_id, now=now)
-        return _out(appointments.get_for(db, viewer=user, appointment_id=appointment_id), now)
+        return appointment_out(
+            appointments.get_for(db, viewer=user, appointment_id=appointment_id), now
+        )
 
 
 @router.post("/appointments/{appointment_id}/reschedule")
@@ -148,4 +152,6 @@ def reschedule(
         booking.reschedule_by_patient(
             db, patient=user, appointment_id=appointment_id, new_start_at=body.start_at, now=now
         )
-        return _out(appointments.get_for(db, viewer=user, appointment_id=appointment_id), now)
+        return appointment_out(
+            appointments.get_for(db, viewer=user, appointment_id=appointment_id), now
+        )

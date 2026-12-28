@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 from sqlalchemy import Engine, create_engine, func, select, text
@@ -18,8 +18,9 @@ from app.core.clock import FixedClock
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.db.engine import make_sessionmaker, unit_of_work
-from app.db.models import Appointment
-from app.services import booking
+from app.db.models import Appointment, User
+from app.domain.scheduling import TimeRange
+from app.services import booking, schedule
 from app.services.auth import AuthUser
 from tests.factories import as_auth, make_doctor, make_patient
 
@@ -165,3 +166,38 @@ def test_same_idempotency_key_ten_times(
     created = [r for r in results if isinstance(r, tuple) and r[1]]
     assert len(ids) == 1 and len(created) == 1
     assert confirmed_count(db, doctor_id) == 1
+
+
+def test_bookings_racing_an_hours_change_never_end_up_outside_hours(
+    db: Session, clock: FixedClock, wide_factory: sessionmaker[Session]
+) -> None:
+    """The doctor closes Tuesday mornings while 20 patients book Tuesday morning slots."""
+    doctor_id, patients = setup_people(db, 20)
+    meera_user = db.get(User, doctor_id)
+    assert meera_user is not None
+    meera = as_auth(meera_user)
+    afternoons = {d: [TimeRange(time(13, 0), time(17, 0))] for d in range(5)}
+
+    def attempt(i: int) -> str:
+        with unit_of_work(wide_factory) as session:
+            if i == 0:
+                new = schedule.Settings("Europe/London", 30, afternoons)
+                schedule.update_settings(session, doctor=meera, new=new, now=clock.now())
+                return "hours saved"
+            booking.book(
+                session,
+                patient=patients[i],
+                doctor_id=doctor_id,
+                start_at=SLOT.replace(hour=9) + timedelta(minutes=30 * (i % 6)),
+                idempotency_key=f"mix-{i}",
+                now=clock.now(),
+            )
+            return "booked"
+
+    results = run_parallel(20, attempt)
+
+    saved, booked = results[0] == "hours saved", results.count("booked")
+    assert all(isinstance(r, str | AppError) for r in results), results
+    # Either the change went first and nobody got a morning, or bookings won and it was refused.
+    assert saved == (booked == 0)
+    assert confirmed_count(db, doctor_id) == booked
