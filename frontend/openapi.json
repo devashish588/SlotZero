@@ -782,7 +782,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -792,7 +792,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -802,7 +802,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -812,7 +812,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -822,7 +822,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -832,7 +832,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "List Appointments",
@@ -871,7 +871,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -881,7 +881,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -891,7 +891,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -901,7 +901,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -911,7 +911,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -921,7 +921,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Book",
@@ -963,7 +963,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -973,7 +973,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -983,7 +983,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -993,7 +993,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1003,7 +1003,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1013,7 +1013,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Get Appointment",
@@ -1055,7 +1055,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1065,7 +1065,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1075,7 +1075,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1085,7 +1085,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1095,7 +1095,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1105,7 +1105,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Cancel",
@@ -1151,7 +1151,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1161,7 +1161,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1171,7 +1171,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1181,7 +1181,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1191,7 +1191,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1201,7 +1201,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "History",
@@ -1253,7 +1253,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1263,7 +1263,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1273,7 +1273,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1283,7 +1283,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1293,7 +1293,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1303,7 +1303,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Reschedule",
@@ -1344,7 +1344,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1354,7 +1354,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1364,7 +1364,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1374,7 +1374,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1384,7 +1384,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1394,7 +1394,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Login",
@@ -1418,7 +1418,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1428,7 +1428,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1438,7 +1438,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1448,7 +1448,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1458,7 +1458,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1468,7 +1468,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Logout",
@@ -1499,7 +1499,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1509,7 +1509,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1519,7 +1519,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1529,7 +1529,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1539,7 +1539,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1549,7 +1549,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Me",
@@ -1590,7 +1590,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1600,7 +1600,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1610,7 +1610,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1620,7 +1620,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1630,7 +1630,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1640,7 +1640,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Register",
@@ -1692,7 +1692,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1702,7 +1702,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1712,7 +1712,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1722,7 +1722,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1732,7 +1732,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1742,7 +1742,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Cancel",
@@ -1794,7 +1794,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1804,7 +1804,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1814,7 +1814,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1824,7 +1824,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1834,7 +1834,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1844,7 +1844,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Reschedule",
@@ -1897,7 +1897,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1907,7 +1907,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -1917,7 +1917,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -1927,7 +1927,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -1937,7 +1937,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -1947,7 +1947,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Get Move Slots",
@@ -1982,7 +1982,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -1992,7 +1992,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2002,7 +2002,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2012,7 +2012,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2022,7 +2022,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2032,7 +2032,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "List Blocks",
@@ -2071,7 +2071,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2081,7 +2081,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2091,7 +2091,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2101,7 +2101,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2111,7 +2111,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2121,7 +2121,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Create Block",
@@ -2156,7 +2156,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2166,7 +2166,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2176,7 +2176,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2186,7 +2186,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2196,7 +2196,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2206,7 +2206,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Delete Block",
@@ -2259,7 +2259,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2269,7 +2269,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2279,7 +2279,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2289,7 +2289,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2299,7 +2299,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2309,7 +2309,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Get Calendar",
@@ -2340,7 +2340,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2350,7 +2350,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2360,7 +2360,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2370,7 +2370,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2380,7 +2380,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2390,7 +2390,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Get Settings",
@@ -2429,7 +2429,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2439,7 +2439,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2449,7 +2449,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2459,7 +2459,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2469,7 +2469,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2479,7 +2479,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Put Settings",
@@ -2555,7 +2555,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2565,7 +2565,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2575,7 +2575,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2585,7 +2585,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2595,7 +2595,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2605,7 +2605,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "List Doctors",
@@ -2647,7 +2647,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2657,7 +2657,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2667,7 +2667,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2677,7 +2677,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2687,7 +2687,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2697,7 +2697,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Get Doctor",
@@ -2765,7 +2765,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2775,7 +2775,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2785,7 +2785,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2795,7 +2795,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2805,7 +2805,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2815,7 +2815,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Get Slots",
@@ -2856,7 +2856,7 @@
                 }
               }
             },
-            "description": "Unauthorized"
+            "description": "Not signed in"
           },
           "403": {
             "content": {
@@ -2866,7 +2866,7 @@
                 }
               }
             },
-            "description": "Forbidden"
+            "description": "Not allowed"
           },
           "404": {
             "content": {
@@ -2876,7 +2876,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -2886,7 +2886,7 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflicts with the current state"
           },
           "422": {
             "content": {
@@ -2896,7 +2896,7 @@
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid input"
           },
           "429": {
             "content": {
@@ -2906,7 +2906,7 @@
                 }
               }
             },
-            "description": "Too Many Requests"
+            "description": "Too many requests"
           }
         },
         "summary": "Update Me",

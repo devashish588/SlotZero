@@ -32,8 +32,18 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     install_error_handlers(app)
     install_security_headers(app, hsts=settings.env == "prod")
     # Every API error uses one body shape; declare it so the generated client types match.
+    # Descriptions are explicit because Python versions word the standard phrases differently,
+    # which would make the generated schema depend on the interpreter.
     errors: dict[int | str, dict[str, Any]] = {
-        status: {"model": ErrorBody} for status in (401, 403, 404, 409, 422, 429)
+        status: {"model": ErrorBody, "description": description}
+        for status, description in {
+            401: "Not signed in",
+            403: "Not allowed",
+            404: "Not found",
+            409: "Conflicts with the current state",
+            422: "Invalid input",
+            429: "Too many requests",
+        }.items()
     }
     app.include_router(v1_router, responses=errors)
 
