@@ -40,6 +40,16 @@ def unit_of_work(factory: sessionmaker[Session]) -> Iterator[Session]:
         session.close()
 
 
+LOCK_TIMEOUT_MS = 10_000
+
+
+def _wait_limit(session: Session) -> None:
+    """Give up on a stuck lock rather than hang; the API answers 503 BUSY."""
+    session.execute(
+        text("SELECT set_config('lock_timeout', :ms, true)"), {"ms": f"{LOCK_TIMEOUT_MS}ms"}
+    )
+
+
 def lock_patient(session: Session, patient_id: int) -> None:
     """Serialize one patient's bookings across doctors. Always taken after lock_doctor, never
     before it, so the two kinds of lock can't deadlock. (The two-argument form is a separate
@@ -49,4 +59,5 @@ def lock_patient(session: Session, patient_id: int) -> None:
 
 def lock_doctor(session: Session, doctor_id: int) -> None:
     """Serialize every write to one doctor's calendar until the transaction ends."""
+    _wait_limit(session)
     session.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": doctor_id})

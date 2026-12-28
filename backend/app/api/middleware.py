@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.errors import AppError
@@ -76,6 +77,15 @@ def install_error_handlers(app: FastAPI) -> None:
         code = _STATUS_CODES.get(exc.status_code, "HTTP_ERROR")
         message = "Not found." if exc.status_code == 404 else str(exc.detail)
         return JSONResponse(error_body(code, message), status_code=exc.status_code)
+
+    @app.exception_handler(OperationalError)
+    async def _busy(_: Request, exc: OperationalError) -> JSONResponse:
+        # 55P03: a lock took too long. 40P01: Postgres broke a deadlock. Both are safe to retry.
+        if getattr(exc.orig, "sqlstate", None) in ("55P03", "40P01"):
+            body = error_body("BUSY", "This calendar is busy. Please try again.")
+            return JSONResponse(body, status_code=503)
+        body = error_body("INTERNAL_ERROR", "Something went wrong. Please try again.")
+        return JSONResponse(body, status_code=500)
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, __: Exception) -> JSONResponse:

@@ -62,3 +62,62 @@ it('signing out with an already-expired session still lands on login', async () 
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Sign out' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
 })
+
+it('a patient changes their time zone from the top bar', async () => {
+  let zone = 'Asia/Kolkata'
+  const sent: unknown[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith('/me') && init?.method === 'PATCH') {
+        sent.push(JSON.parse(String(init.body)))
+        zone = 'Europe/London'
+      }
+      const me = meBody('patient')
+      me.user.timezone = zone
+      if (url.endsWith('/me')) return Promise.resolve(jsonResponse(200, me))
+      if (url.endsWith('/notifications')) return Promise.resolve(jsonResponse(200, { unread: 0, items: [] }))
+      return Promise.resolve(jsonResponse(200, []))
+    }),
+  )
+  renderApp('/patient')
+  await userEvent.setup().selectOptions(await screen.findByLabelText('Your time zone'), 'Europe/London')
+  expect(await screen.findByText('Times on this page are in Europe/London.')).toBeInTheDocument()
+  expect(sent).toEqual([{ timezone: 'Europe/London' }])
+})
+
+it('an outage while checking sign-in offers a retry instead of the login page', async () => {
+  let down = true
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        down
+          ? jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' } })
+          : url.endsWith('/auth/me')
+            ? jsonResponse(200, meBody('patient'))
+            : jsonResponse(200, url.endsWith('/notifications') ? { unread: 0, items: [] } : []),
+      ),
+    ),
+  )
+  const { router } = renderApp('/patient')
+  const retry = await screen.findByRole('button', { name: 'Try again' })
+  expect(router.state.location.pathname).toBe('/patient')
+  down = false
+  await userEvent.setup().click(retry)
+  expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+})
+
+it('a crash shows a friendly page, not a stack trace', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(jsonResponse(200, url.endsWith('/auth/me') ? meBody('patient') : { items: null })),
+    ),
+  )
+  renderApp('/patient')
+  expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
+  expect(document.body.textContent).not.toMatch(/TypeError|node_modules/)
+  quiet.mockRestore()
+})

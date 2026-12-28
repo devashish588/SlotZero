@@ -12,6 +12,9 @@ export interface RegisterInput {
 export interface AuthValue {
   me: Me | null
   loading: boolean
+  /** Set when we couldn't find out who is signed in (not when nobody is). */
+  error: Error | null
+  retry: () => void
   login: (email: string, password: string) => Promise<Me>
   register: (input: RegisterInput) => Promise<Me>
   /** Sign in as a demo person inside this visitor's private copy. */

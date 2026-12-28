@@ -13,7 +13,16 @@ from app.db.models import Doctor, User
 from app.domain.policies import MAX_DAYS_AHEAD
 from app.domain.zones import to_zone
 from app.services.auth import AuthUser
-from app.services.availability import DoctorRow, Slot, load_doctor, slots_for_patient_day
+from app.services.availability import (
+    DoctorCalendar,
+    DoctorRow,
+    Slot,
+    day_bounds,
+    doctor_row,
+    load_calendars,
+    load_doctor,
+    slots_for_patient_day,
+)
 
 NEXT_AVAILABLE_DAYS = 14
 
@@ -71,21 +80,31 @@ def open_slots(
     )
 
 
-def next_available(
-    db: Session, viewer: AuthUser, doctor: DoctorRow, now: datetime
-) -> datetime | None:
+def _calendars(
+    db: Session, viewer: AuthUser, doctors: list[DoctorRow], now: datetime, also: date | None = None
+) -> list[DoctorCalendar]:
+    """Calendars covering the "next available" window, and one more day if asked."""
+    today = patient_today(viewer, now)
+    days = [today, today + timedelta(days=NEXT_AVAILABLE_DAYS - 1), also or today]
+    start = day_bounds(min(days), viewer.timezone)[0]
+    end = day_bounds(max(days), viewer.timezone)[1]
+    return load_calendars(db, doctors, start=start, end=end)
+
+
+def _first_open(calendar: DoctorCalendar, viewer: AuthUser, now: datetime) -> datetime | None:
     today = patient_today(viewer, now)
     for offset in range(NEXT_AVAILABLE_DAYS):
-        slots = slots_for_patient_day(
-            db,
-            doctor=doctor,
-            patient_zone=viewer.timezone,
-            patient_day=today + timedelta(days=offset),
-            now=now,
-        )
+        slots = calendar.patient_day(viewer.timezone, today + timedelta(days=offset), now)
         if slots:
             return slots[0].start
     return None
+
+
+def next_available(
+    db: Session, viewer: AuthUser, doctor: DoctorRow, now: datetime
+) -> datetime | None:
+    [calendar] = _calendars(db, viewer, [doctor], now)
+    return _first_open(calendar, viewer, now)
 
 
 def search(
@@ -98,7 +117,7 @@ def search(
     now: datetime,
 ) -> list[DoctorSummaryRow]:
     query = (
-        select(User.id)
+        select(User, Doctor)
         .join(Doctor, Doctor.user_id == User.id)
         .where(User.role == "doctor", _same_sandbox(viewer))
         .order_by(User.full_name)
@@ -111,23 +130,14 @@ def search(
         )
     if available_on is not None:
         check_horizon(viewer, available_on, now)
+    found = [doctor_row(user, doctor) for user, doctor in db.execute(query).all()]
     results: list[DoctorSummaryRow] = []
-    for doctor_id in db.scalars(query):
-        doctor = load_doctor(db, doctor_id)
-        if doctor is None:
-            continue
+    for calendar in _calendars(db, viewer, found, now, also=available_on):
         count: int | None = None
         if available_on is not None:
-            count = len(
-                slots_for_patient_day(
-                    db,
-                    doctor=doctor,
-                    patient_zone=viewer.timezone,
-                    patient_day=available_on,
-                    now=now,
-                )
-            )
+            count = len(calendar.patient_day(viewer.timezone, available_on, now))
             if count == 0:
                 continue
-        results.append(DoctorSummaryRow(doctor, next_available(db, viewer, doctor, now), count))
+        first = _first_open(calendar, viewer, now)
+        results.append(DoctorSummaryRow(calendar.doctor, first, count))
     return results

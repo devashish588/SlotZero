@@ -40,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       me,
       loading: query.isPending,
+      error: query.isLoadingError ? query.error : null,
+      retry: () => void query.refetch(),
       login: async (email, password) =>
         accept(await apiFetch<Me>('/auth/login', { method: 'POST', body: { email, password } })),
       register: async (input) => accept(await apiFetch<Me>('/auth/register', { method: 'POST', body: input })),
@@ -65,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTimezone: async (zone) =>
         accept(await apiFetch<Me>('/me', { method: 'PATCH', body: { timezone: zone } })),
     }),
-    [me, query.isPending, accept, forgetOthers, queryClient],
+    [me, query, accept, forgetOthers, queryClient],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

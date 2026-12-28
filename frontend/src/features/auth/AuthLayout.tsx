@@ -8,7 +8,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       <DemoBanner />
       <div className="auth-shell">
         <section className="auth-visual" aria-hidden="true">
-          <Brand light />
+          <Brand light decorative />
           <div className="auth-visual-copy">
             <div className="eyebrow light">
               <span /> ONE APPOINTMENT, THREE TIME ZONES

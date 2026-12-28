@@ -98,7 +98,7 @@ button {
   display: block;
   font: 700 0.625rem var(--font-body);
   letter-spacing: 1.3px;
-  color: #8c9bae;
+  color: var(--muted);
   margin-top: 5px;
 }
 
@@ -605,10 +605,12 @@ button {
 @media (max-width: 900px) {
   .sidebar {
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    visibility: hidden; /* also out of the tab order while closed */
+    transition: transform 0.2s, visibility 0.2s;
   }
   .sidebar.open {
     transform: none;
+    visibility: visible;
   }
   .main-area {
     margin-left: 0;
@@ -1354,7 +1356,7 @@ button.appointment-row:hover {
     font-size: 1.3rem;
   }
   .timezone-chip {
-    display: none;
+    max-width: 132px;
   }
   .bell-panel {
     position: fixed;
@@ -1557,4 +1559,14 @@ button.appointment-row:hover {
 }
 .main-area > .app-footer {
   padding-bottom: 84px;
+}
+
+.brand.light .brand-name small {
+  color: #9fb0c4;
+}
+a.timezone-chip {
+  text-decoration: none;
+}
+select.timezone-chip {
+  min-height: 36px;
 }

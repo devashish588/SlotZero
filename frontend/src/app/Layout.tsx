@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { Brand } from '../components/Brand'
 import { NotificationBell } from '../components/NotificationBell'
 import { useToast } from '../components/toast-context'
 import { DemoBanner } from '../components/DemoBanner'
 import { AssistantPanel } from '../features/assistant/AssistantPanel'
 import { PersonSwitcher } from '../features/demo/PersonSwitcher'
+import { ZonePicker } from './ZonePicker'
 import { useAuth } from './auth-context'
 
 const NAV = {
@@ -91,15 +92,20 @@ export function AppLayout() {
             type="button"
             className="menu-button"
             aria-expanded={menuOpen}
-            aria-label="Open menu"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             onClick={() => setMenuOpen((open) => !open)}
           >
             ☰
           </button>
-          <span className="timezone-chip" title="All times are shown in this time zone">
-            <span className="live-dot" aria-hidden="true" />
-            {user.timezone}
-          </span>
+          {user.role === 'patient' ? (
+            <ZonePicker zone={user.timezone} />
+          ) : (
+            // A doctor's zone is part of their schedule, so it changes there.
+            <Link className="timezone-chip" to="/doctor/schedule">
+              <span className="live-dot" aria-hidden="true" />
+              {user.timezone}
+            </Link>
+          )}
           <NotificationBell role={user.role} zone={user.timezone} />
           <button type="button" className="button outline small" onClick={signOut}>
             Sign out
