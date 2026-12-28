@@ -24,6 +24,7 @@
 | 13 | [Requirements Traceability](product/13-REQUIREMENTS-TRACEABILITY.md) | Challenge requirement → implementation → verification |
 | 14 | [Risk Register and Roadmap](operations/14-RISK-REGISTER-AND-ROADMAP.md) | Known risks, priorities and next releases |
 | 15 | [Known Limitations](operations/15-KNOWN-LIMITATIONS.md) | Honest boundaries of this MVP |
+| 16 | [SlotZero v2 PRD](product/16-PRD-SLOTZERO-V2.md) | *Planned — not implemented.* React + PostgreSQL rebuild, new features, delivery plan (draft for approval) |
 | — | [Product and Technical Decisions](decisions/PRODUCT_AND_TECHNICAL_DECISIONS.md) | Initial consolidated decisions from the implementation |
 | — | [Verification Record](verification/VERIFICATION.md) | Existing build verification record |
 
