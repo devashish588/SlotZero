@@ -6,8 +6,11 @@ import { DemoBanner } from '../components/DemoBanner'
 import { useAuth } from './auth-context'
 
 const NAV = {
-  patient: [{ to: '/patient', label: 'Home', icon: '⌂' }],
-  doctor: [{ to: '/doctor', label: 'Overview', icon: '▦' }],
+  patient: [
+    { to: '/patient', label: 'Home', icon: '⌂', end: true },
+    { to: '/patient/doctors', label: 'Find a doctor', icon: '⌕', end: false },
+  ],
+  doctor: [{ to: '/doctor', label: 'Overview', icon: '▦', end: true }],
 } as const
 
 function initials(name: string): string {
@@ -47,7 +50,7 @@ export function AppLayout() {
             <NavLink
               key={item.to}
               to={item.to}
-              end
+              end={item.end}
               className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
               onClick={() => setMenuOpen(false)}
             >

@@ -2,7 +2,14 @@ import type { components } from './schema'
 
 export type Me = components['schemas']['MeResponse']
 export type UserOut = components['schemas']['UserOut']
+export type DoctorSummary = components['schemas']['DoctorSummary']
+export type Slot = components['schemas']['SlotOut']
+export type SlotsResponse = components['schemas']['SlotsResponse']
+export type Appointment = components['schemas']['AppointmentOut']
+export type AppointmentEvent = components['schemas']['EventOut']
 export type Role = 'patient' | 'doctor'
 
 export const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York'] as const
 export type Zone = (typeof ZONES)[number]
+
+export const MAX_DAYS_AHEAD = 90 // keep in step with backend app/domain/policies.py
