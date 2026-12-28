@@ -23,6 +23,13 @@ everything else to the Vite app on one domain. Required, by the user:
 4. For the assistant: add a Claude API key with a spending limit as `ANTHROPIC_API_KEY` in Vercel.
    Without it the rest of the app works and the chat says it's unavailable.
 
+**If a deployment fails within seconds**, check Root Directory: it must be empty (the repository
+root). Builds failed this way from the commit that removed `slotzero-mvp/`. The same code builds with
+`vercel build` from the root (checked 2026-12-28).
+
+**If the "Database migrations" job passes but its steps say "skipped"**, the `DATABASE_URL`
+repository secret is missing on GitHub. Vercel's own copy isn't visible to GitHub.
+
 **Reset the shared demo accounts:** `uv run python -m scripts.reset_demo --yes`. This deletes every
 account outside the visitors' sandboxes, registered ones included.
 
