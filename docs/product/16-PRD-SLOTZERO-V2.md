@@ -156,8 +156,8 @@ Feature numbers match the list discussed on 2026-12-28.
 - A pure domain module with no database or HTTP code. It holds slot generation, overlap
   checks, strict local-to-UTC conversion, schedule validation and policies such as the
   cutoffs, and it is unit-tested on its own.
-- Services own transactions. Repositories own SQL. Routers only translate between HTTP and
-  service calls.
+- Routers own the transaction boundary (`unit_of_work`); services hold the SQL, only flush,
+  and never commit; there is no separate repositories layer. (Amended 2026-12-28, ADR-018.)
 - **AC:** the domain package imports nothing from FastAPI or SQLAlchemy.
 
 **F3. Versioned JSON API**

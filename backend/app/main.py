@@ -13,6 +13,7 @@ from app.api.middleware import install_error_handlers, install_security_headers
 from app.api.v1 import router as v1_router
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings, get_settings
+from app.schemas.common import ErrorBody
 
 
 def create_app(settings: Settings | None = None, clock: Clock | None = None) -> FastAPI:
@@ -30,7 +31,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.session_factory = None
     install_error_handlers(app)
     install_security_headers(app, hsts=settings.env == "prod")
-    app.include_router(v1_router)
+    # Every API error uses one body shape; declare it so the generated client types match.
+    errors: dict[int | str, dict[str, Any]] = {
+        status: {"model": ErrorBody} for status in (401, 403, 404, 409, 422, 429)
+    }
+    app.include_router(v1_router, responses=errors)
 
     @app.get("/api/health", tags=["health"])
     def health(factory: Factory) -> Any:

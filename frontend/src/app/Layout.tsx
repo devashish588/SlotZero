@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Brand } from '../components/Brand'
+import { useToast } from '../components/toast-context'
 import { DemoBanner } from '../components/DemoBanner'
 import { useAuth } from './auth-context'
 
@@ -17,13 +18,19 @@ function initials(name: string): string {
 export function AppLayout() {
   const { me, logout } = useAuth()
   const navigate = useNavigate()
+  const showToast = useToast()
   const [menuOpen, setMenuOpen] = useState(false)
   if (!me) return null
   const { user } = me
   const items = user.role === 'doctor' ? NAV.doctor : NAV.patient
 
   const signOut = async () => {
-    await logout()
+    try {
+      await logout()
+    } catch {
+      showToast("Couldn't sign you out. Check your connection and try again.", 'error')
+      return
+    }
     navigate('/login', { replace: true })
   }
 

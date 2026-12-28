@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.api.deps import ClockDep, Factory, PatientUser
 from app.db.models import Appointment
+from app.schemas.common import SafeStr
 from app.schemas.doctors import DoctorSummary, SlotOut, SlotsResponse
 from app.services import doctors
 from app.services.availability import DoctorRow
@@ -35,8 +36,8 @@ def list_doctors(
     user: PatientUser,
     factory: Factory,
     clock: ClockDep,
-    name: Annotated[str, Query(max_length=80)] = "",
-    specialization: Annotated[str, Query(max_length=80)] = "",
+    name: Annotated[SafeStr, Query(max_length=80)] = "",
+    specialization: Annotated[SafeStr, Query(max_length=80)] = "",
     available_on: date | None = None,
 ) -> list[DoctorSummary]:
     with factory() as db:

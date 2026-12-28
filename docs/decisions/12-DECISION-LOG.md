@@ -118,3 +118,10 @@ This log records current decisions and makes assumptions explicit. Status descri
 
 **Status:** Accepted (builder's call), 2026-12-28
 **Decision:** Every date a patient picks is a date in the patient's own zone; slots are listed in patient time with the doctor's time second.
+
+## ADR-018 — v2: Routers own transactions; no repositories layer (amends PRD F2)
+
+**Status:** Accepted (builder's call, found in code review, flagged to the user), 2026-12-28
+**Decision:** Each write request opens one `unit_of_work` in its router. Services run SQLAlchemy queries directly, call `flush()` and never `commit()`. There is no separate repositories package.
+**Reason:** One commit point per request keeps lock, re-check, write and error mapping in one transaction, and composes across services; a repository layer would add indirection without a second database to hide.
+**Consequence:** The domain package stays free of FastAPI and SQLAlchemy (F2's acceptance criterion still holds).

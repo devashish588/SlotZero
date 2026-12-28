@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
+        # "shell: bash" adds -o pipefail, so `pytest | tee` fails the step when pytest fails.
+        shell: bash
         working-directory: backend
     services:
       postgres:

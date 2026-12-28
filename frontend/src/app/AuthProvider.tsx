@@ -38,7 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accept(await apiFetch<Me>('/auth/login', { method: 'POST', body: { email, password } })),
       register: async (input) => accept(await apiFetch<Me>('/auth/register', { method: 'POST', body: input })),
       logout: async () => {
-        await apiFetch<void>('/auth/logout', { method: 'POST' }).catch(() => undefined)
+        try {
+          await apiFetch<void>('/auth/logout', { method: 'POST' })
+        } catch (error) {
+          // An expired session is already signed out; anything else leaves the cookie live.
+          if (!(error instanceof ApiError && error.status === 401)) throw error
+        }
         setCsrfToken(null)
         // Keep the observed "me" query (clear() would detach it and leave the old user on
         // screen); set it to signed-out and drop every other cached response.

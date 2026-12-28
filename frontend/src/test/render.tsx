@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { AuthProvider } from '../app/AuthProvider'
 import { appRoutes } from '../app/routes'
+import { ToastProvider } from '../components/Toast'
 
 export function renderApp(path: string): ReturnType<typeof render> & { router: ReturnType<typeof createMemoryRouter> } {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -11,7 +12,9 @@ export function renderApp(path: string): ReturnType<typeof render> & { router: R
   const ui: ReactElement = (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>
   )

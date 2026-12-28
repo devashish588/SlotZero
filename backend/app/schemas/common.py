@@ -5,7 +5,31 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, AwareDatetime, PlainSerializer
+from pydantic import AfterValidator, AwareDatetime, BaseModel, PlainSerializer
+
+
+def _storable(value: str) -> str:
+    """Reject text Postgres can't hold (NUL, lone surrogates) before it reaches the database."""
+    if "\x00" in value:
+        raise ValueError("contains a character that isn't allowed")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("contains a character that isn't allowed") from exc
+    return value
+
+
+# Use for every free-text field that comes from a client.
+SafeStr = Annotated[str, AfterValidator(_storable)]
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorBody(BaseModel):
+    error: ErrorDetail
 
 
 def _to_utc(value: datetime) -> datetime:

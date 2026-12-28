@@ -5,6 +5,7 @@ import re
 from pydantic import BaseModel, Field, field_validator
 
 from app.domain.zones import ALLOWED_ZONES, is_allowed_zone
+from app.schemas.common import SafeStr
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -16,9 +17,9 @@ def _check_zone(value: str) -> str:
 
 
 class RegisterRequest(BaseModel):
-    full_name: str = Field(min_length=2, max_length=80)
-    email: str = Field(max_length=254)
-    password: str = Field(min_length=10, max_length=200)
+    full_name: SafeStr = Field(min_length=2, max_length=80)
+    email: SafeStr = Field(max_length=254)
+    password: SafeStr = Field(min_length=10, max_length=200)
     timezone: str
 
     @field_validator("full_name")
@@ -40,8 +41,8 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(max_length=254)
-    password: str = Field(max_length=200)
+    email: SafeStr = Field(max_length=254)
+    password: SafeStr = Field(max_length=200)
 
 
 class TimezoneRequest(BaseModel):
