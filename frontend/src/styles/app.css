@@ -482,7 +482,7 @@ button {
 .toast-region {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: 84px; /* above the chat button */
   display: flex;
   flex-direction: column;
   gap: 10px;

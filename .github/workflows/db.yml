@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+# One migration at a time, and never cancel one halfway.
+concurrency:
+  group: database-migrations
+  cancel-in-progress: false
+
 jobs:
   migrate:
     runs-on: ubuntu-latest

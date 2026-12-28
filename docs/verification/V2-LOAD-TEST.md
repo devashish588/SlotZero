@@ -17,7 +17,25 @@ exactly one booking is created and the other 49 are told the slot is taken.
 
 **Latency caveat:** the p95 is **above** the PRD's 300 ms target (F26). This is the worst case by
 design: all 50 requests queue on one doctor's lock, and the client shares the CPU with the server.
-Ordinary, uncontended latency hasn't been measured yet.
+See the next section for ordinary requests.
+
+## One user at a time — 2026-12-28
+
+Same machine, one request after another over HTTP, in a fresh demo sandbox with six doctors:
+
+| Request | p50 | p95 | Samples |
+|---|---:|---:|---:|
+| Search doctors | 7 ms | 8 ms | 40 |
+| List a day's open times | 6 ms | 7 ms | 100 |
+| Book | 14 ms | 16 ms | 28 |
+
+These meet the 300 ms target. They don't include internet travel time, serverless cold starts or
+a remote database, so a deployment will be slower.
+
+## Page quality — 2026-12-28
+
+Lighthouse 13.9.1, simulated phone, production build served locally, sign-in page: performance 99,
+accessibility 100, best practices 96. First-load JavaScript is 126 KB compressed (target 250 KB).
 
 ## Deployed run
 

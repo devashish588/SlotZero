@@ -50,7 +50,6 @@ export function AppointmentPage() {
         </div>
         <TimePair iso={a.start_at} endIso={a.end_at} zone={zone} otherZone={a.doctor.timezone} otherLabel="Doctor's time" />
         {a.cancel_reason && <p>Reason: {a.cancel_reason}</p>}
-        {upcoming && <CalendarLink id={a.id} />}
         {a.can_change ? (
           <div className="actions">
             <Link className="button primary" to={`/patient/appointments/${a.id}/reschedule`}>
@@ -66,12 +65,16 @@ export function AppointmentPage() {
             >
               Cancel appointment
             </button>
+            <CalendarLink id={a.id} />
           </div>
         ) : (
           upcoming && (
-            <p className="muted">
-              This appointment can't be changed online less than 2 hours before it starts.
-            </p>
+            <>
+              <p className="muted">
+                This appointment can't be changed online less than 2 hours before it starts.
+              </p>
+              <CalendarLink id={a.id} />
+            </>
           )
         )}
       </section>

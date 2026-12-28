@@ -1,4 +1,11 @@
+from dataclasses import replace
+
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
+
+from app.core.config import Settings
+from app.main import create_app
 
 
 def test_health(client: TestClient) -> None:
@@ -45,3 +52,36 @@ def test_unknown_api_route_is_json_404(client: TestClient) -> None:
 
 def test_openapi_served_under_api(client: TestClient) -> None:
     assert client.get("/api/openapi.json").status_code == 200
+
+
+def test_a_crash_keeps_the_security_headers(test_settings: Settings) -> None:
+    app = create_app(settings=replace(test_settings, env="prod"))
+
+    @app.get("/api/v1/crash")
+    def crash() -> None:
+        raise RuntimeError("secret detail")
+
+    response = TestClient(app, raise_server_exceptions=False).get("/api/v1/crash")
+    assert response.status_code == 500 and "secret" not in response.text
+    for header in ("content-security-policy", "x-content-type-options"):
+        assert header in response.headers
+    assert "strict-transport-security" in response.headers
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_health_says_503_when_the_database_is_not_configured(test_settings: Settings) -> None:
+    app = create_app(settings=replace(test_settings, database_url=""))
+    response = TestClient(app, raise_server_exceptions=False).get("/api/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded", "database": "error"}
+
+
+def test_a_database_outage_reaches_the_server_log(test_settings: Settings) -> None:
+    """The server logs what is re-raised; swallowing it would hide an outage."""
+    url = "postgresql+psycopg://postgres@localhost:1/none"
+    app = create_app(settings=replace(test_settings, database_url=url))
+    body = {"email": "a@test.dev", "password": "password-1"}
+    quiet = TestClient(app, raise_server_exceptions=False)
+    assert quiet.post("/api/v1/auth/login", json=body).status_code == 500
+    with pytest.raises(OperationalError):
+        TestClient(app).post("/api/v1/auth/login", json=body)

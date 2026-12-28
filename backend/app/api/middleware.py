@@ -20,22 +20,24 @@ def error_body(code: str, message: str) -> dict[str, dict[str, str]]:
     return {"error": {"code": code, "message": message}}
 
 
+def _secure(response: Response, path: str, *, hsts: bool) -> Response:
+    if not path.startswith("/api/docs"):
+        response.headers["Content-Security-Policy"] = API_CSP
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if hsts:
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+    if path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def install_security_headers(app: FastAPI, *, hsts: bool) -> None:
     @app.middleware("http")
     async def _headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        response = await call_next(request)
-        path = request.url.path
-        if not path.startswith("/api/docs"):
-            response.headers["Content-Security-Policy"] = API_CSP
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        if hsts:
-            response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
-        if path.startswith("/api/v1/"):
-            response.headers["Cache-Control"] = "no-store"
-        return response
+        return _secure(await call_next(request), request.url.path, hsts=hsts)
 
 
 def _validation_message(exc: RequestValidationError) -> str:
@@ -59,7 +61,7 @@ _STATUS_CODES = {
 }
 
 
-def install_error_handlers(app: FastAPI) -> None:
+def install_error_handlers(app: FastAPI, *, hsts: bool) -> None:
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
         conflicts = [ConflictOut(**vars(c)) for c in exc.conflicts] if exc.conflicts else None
@@ -84,12 +86,10 @@ def install_error_handlers(app: FastAPI) -> None:
         if getattr(exc.orig, "sqlstate", None) in ("55P03", "40P01"):
             body = error_body("BUSY", "This calendar is busy. Please try again.")
             return JSONResponse(body, status_code=503)
-        body = error_body("INTERNAL_ERROR", "Something went wrong. Please try again.")
-        return JSONResponse(body, status_code=500)
+        raise exc  # anything else is a real failure: log it and answer 500 below
 
     @app.exception_handler(Exception)
-    async def _unhandled(_: Request, __: Exception) -> JSONResponse:
-        return JSONResponse(
-            error_body("INTERNAL_ERROR", "Something went wrong. Please try again."),
-            status_code=500,
-        )
+    async def _unhandled(request: Request, _: Exception) -> Response:
+        # Runs outside the headers middleware, so it adds them itself.
+        body = error_body("INTERNAL_ERROR", "Something went wrong. Please try again.")
+        return _secure(JSONResponse(body, status_code=500), request.url.path, hsts=hsts)

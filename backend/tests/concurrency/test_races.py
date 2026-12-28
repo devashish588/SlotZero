@@ -18,7 +18,7 @@ from app.core.clock import FixedClock
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.db.engine import make_sessionmaker, unit_of_work
-from app.db.models import Appointment, User
+from app.db.models import Appointment, AppointmentEvent, User
 from app.domain.scheduling import TimeRange
 from app.services import booking, schedule
 from app.services.auth import AuthUser
@@ -329,3 +329,52 @@ def test_one_patient_cannot_win_two_doctors_at_once(
     results = run_parallel(10, attempt)
     assert results.count("ok") == 1
     assert {r.code for r in results if isinstance(r, AppError)} == {"PATIENT_BUSY"}
+
+
+def test_a_cancel_and_a_move_of_the_same_booking_cannot_both_win(
+    db: Session, wide_factory: sessionmaker[Session], clock: FixedClock
+) -> None:
+    """Whichever change goes first, the history tells one consistent story."""
+    doctor_id, [asha] = setup_people(db, 1)
+    with unit_of_work(wide_factory) as session:
+        appt_id = booking.book(
+            session,
+            patient=asha,
+            doctor_id=doctor_id,
+            start_at=SLOT,
+            idempotency_key="k",
+            now=clock.now(),
+        ).appointment.id
+
+    def change(i: int) -> str:
+        with unit_of_work(wide_factory) as session:
+            if i % 2:
+                booking.cancel_by_patient(
+                    session, patient=asha, appointment_id=appt_id, now=clock.now()
+                )
+                return "cancelled"
+            booking.reschedule_by_patient(
+                session,
+                patient=asha,
+                appointment_id=appt_id,
+                new_start_at=SLOT + timedelta(minutes=30 * (i + 1)),
+                now=clock.now(),
+            )
+            return "moved"
+
+    results = run_parallel(8, change)
+    assert results.count("cancelled") == 1
+    refused = [r for r in results if isinstance(r, Exception)]
+    assert all(isinstance(r, AppError) and r.status in (404, 409) for r in refused), refused
+    db.expire_all()
+    appt = db.get(Appointment, appt_id)
+    assert appt is not None and appt.status == "cancelled"
+    actions = list(
+        db.scalars(
+            select(AppointmentEvent.action)
+            .where(AppointmentEvent.appointment_id == appt_id)
+            .order_by(AppointmentEvent.id)
+        )
+    )
+    assert len(actions) == 2 + results.count("moved")
+    assert actions[-1] == "cancelled", "nothing may move a cancelled booking"

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.deps import Factory
+from app.api.deps import get_factory
 from app.api.middleware import install_error_handlers, install_security_headers
 from app.api.v1 import router as v1_router
 from app.core.clock import Clock, SystemClock
@@ -29,8 +29,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.settings = settings
     app.state.clock = clock or SystemClock()
     app.state.session_factory = None
-    install_error_handlers(app)
-    install_security_headers(app, hsts=settings.env == "prod")
+    hsts = settings.env == "prod"
+    install_error_handlers(app, hsts=hsts)
+    install_security_headers(app, hsts=hsts)
     # Every API error uses one body shape; declare it so the generated client types match.
     # Descriptions are explicit because Python versions word the standard phrases differently,
     # which would make the generated schema depend on the interpreter.
@@ -48,9 +49,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.include_router(v1_router, responses=errors)
 
     @app.get("/api/health", tags=["health"])
-    def health(factory: Factory) -> Any:
+    def health(request: Request) -> Any:
         try:
-            with factory() as session:
+            with get_factory(request)() as session:
                 session.execute(text("SELECT 1"))
         except Exception:
             return JSONResponse({"status": "degraded", "database": "error"}, status_code=503)

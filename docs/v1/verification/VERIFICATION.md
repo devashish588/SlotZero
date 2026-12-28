@@ -1,6 +1,6 @@
 # Verification Record
 
-> Historical initial verification record: the original eight-test result below is preserved. See [Phase 5](PHASE-5-VERIFICATION.md) for the current application verification reference and [repository organization](REPOSITORY-ORGANIZATION-REPORT.md) for this cleanup run.
+> Historical initial verification record: the original eight-test result below is preserved. See [Phase 5](PHASE-5-VERIFICATION.md) for the current application verification reference and repository organization (report not in the repository) for this cleanup run.
 
 Build-time checks executed in the artifact environment:
 

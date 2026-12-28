@@ -43,6 +43,39 @@ def test_a_failed_history_write_undoes_the_booking(
         assert db.scalar(select(func.count()).select_from(table)) == 0
 
 
+@pytest.mark.parametrize("change", ["cancel", "move"])
+def test_a_failed_history_write_undoes_a_change(
+    db: Session,
+    session_factory: sessionmaker[Session],
+    monkeypatch: pytest.MonkeyPatch,
+    change: str,
+) -> None:
+    asha = make_patient(db)
+    appt_id = make_appointment(db, doctor=make_doctor(db), patient=asha, start=TUE_10).id
+    patient = as_auth(asha)
+    db.commit()
+
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("history unavailable")
+
+    monkeypatch.setattr(booking, "_event", broken)
+    now = TUE_10 - timedelta(days=1)
+    with pytest.raises(RuntimeError), unit_of_work(session_factory) as session:
+        if change == "cancel":
+            booking.cancel_by_patient(session, patient=patient, appointment_id=appt_id, now=now)
+        else:
+            booking.reschedule_by_patient(
+                session,
+                patient=patient,
+                appointment_id=appt_id,
+                new_start_at=TUE_10 + timedelta(hours=1),
+                now=now,
+            )
+    db.expire_all()
+    appt = db.get(Appointment, appt_id)
+    assert appt is not None and (appt.status, appt.start_at) == ("confirmed", TUE_10)
+
+
 def test_the_database_rejects_moving_onto_another_booking(db: Session) -> None:
     meera, asha = make_doctor(db), make_patient(db)
     sam = make_patient(db, email="sam@test.dev", full_name="Sam")
