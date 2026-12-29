@@ -66,7 +66,7 @@ Measured on 28 December 2026 on one 4-core machine, not on a deployed site.
 
 | | |
 |---|---|
-| Automated tests | 282 backend, 79 frontend, 20 end-to-end (desktop and phone) |
+| Automated tests | 284 backend, 79 frontend, 20 end-to-end (desktop and phone) |
 | Backend coverage | 97% |
 | Booking, one user at a time | 16 ms p95 |
 | 50 patients, one slot | 1 booked, 49 refused; 355–384 ms p95, above my 300 ms target |

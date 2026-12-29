@@ -152,3 +152,10 @@ This log records current decisions and makes assumptions explicit. Status descri
 **Decision:** Besides 20 messages an hour per patient, one internet address gets 30 an hour and 60 a day. The shared daily cap counts only messages that reach the model. A whole turn, all model calls included, has 55 seconds, with no automatic retries.
 **Reason:** Demo accounts are free, so one script could use up everyone's daily limit without a single model call. Automatic retries could wait far past the hosting time limit.
 **Consequence:** People behind one shared address share its allowance. A long request can time out; the message is kept so it can be resent.
+
+## ADR-023 — v2: Vercel builds apply database migrations
+
+**Status:** Accepted by the user, 2026-12-29
+**Decision:** Each Vercel build runs the migrations before deploying. This replaces the GitHub Actions job, which needed its own copy of `DATABASE_URL`.
+**Reason:** One place to keep the database address, and a missing one now fails loudly instead of being skipped.
+**Consequence:** Migrations run while the previous version is still serving, so each must work with both versions. A lock makes simultaneous builds take turns. Preview and Production should use separate Neon branches once both run v2.

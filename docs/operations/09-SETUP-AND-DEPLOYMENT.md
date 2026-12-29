@@ -16,9 +16,11 @@ end-to-end `npm run e2e` (starts uvicorn and `vite preview`; needs `E2E_DATABASE
 **Deployment (Vercel Services + Neon):** `vercel.json` routes `/api/*` to the FastAPI service and
 everything else to the Vite app on one domain. Required, by the user:
 
-1. Create a Neon Postgres database (Vercel → Storage), so `DATABASE_URL` is set for Preview.
-2. Add the same `DATABASE_URL` as a GitHub Actions secret; `.github/workflows/db.yml` then
-   migrates on push (and seeds on manual run).
+1. Create a Neon Postgres database and set its pooled connection string as `DATABASE_URL` in Vercel,
+   for the environments that build v2 (Preview now; Production at the switch).
+2. Nothing to do for tables: every build runs `scripts/migrate.py` first (`[tool.vercel.scripts]` in
+   `backend/pyproject.toml`). A failed migration, or a missing `DATABASE_URL`, stops the build.
+   Demo people are created per visitor, so no seeding is needed.
 3. Vercel Root Directory: empty (the repository root). Done on 2026-12-29; it was `slotzero-mvp`.
    v1 keeps running as already deployed, but **don't redeploy `master`** while this is set: it needs
    the old value.
@@ -29,9 +31,6 @@ everything else to the Vite app on one domain. Required, by the user:
 root). Builds failed this way from the commit that removed `slotzero-mvp/`. Vercel's error was
 "Root Directory not found". The same code builds with
 `vercel build` from the root (checked 2026-12-28).
-
-**If the "Database migrations" job passes but its steps say "skipped"**, the `DATABASE_URL`
-repository secret is missing on GitHub. Vercel's own copy isn't visible to GitHub.
 
 **Reset the shared demo accounts:** `uv run python -m scripts.reset_demo --yes`. This deletes every
 account outside the visitors' sandboxes, registered ones included.

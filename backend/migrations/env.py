@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from alembic import context
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
@@ -26,6 +26,8 @@ def run_online() -> None:
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
+            # Two builds can start together; the second waits here, then finds nothing to do.
+            connection.execute(text("SELECT pg_advisory_xact_lock(2, 0)"))
             context.run_migrations()
     engine.dispose()
 
