@@ -17,4 +17,4 @@ One Vercel project runs two services: `/api/*` goes to FastAPI and everything el
 
 ## Consequences
 
-Cookies stay first-party and `SameSite`. The local dev server proxies `/api` the same way. It's verified on a Vercel preview.
+Cookies stay first-party and `SameSite`. The local dev server proxies `/api` the same way. It's in production on Vercel.

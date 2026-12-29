@@ -21,6 +21,6 @@ the same task, and don't mark anything verified without running it.
 
 - **Built and tested:** slices 1–7 of the PRD. An independent review of slices 4–6 found no critical
   problems; its four important and nine minor findings are fixed.
-- **Not done:** v2 is a tested preview, not the live site; the assistant hasn't talked to the real Claude API; the
+- **Not done:** the assistant hasn't talked to the real Claude API; the
   50-patient load test hasn't been run online; no testing on real phones or with a screen reader.
-- **Next:** slice 8, the production switch, only when the owner says so.
+- **Live:** v2 replaced v1 at slot-zero-pied.vercel.app on 2026-12-29, with the owner's approval (slice 8).

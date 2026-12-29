@@ -1,6 +1,6 @@
 # SlotZero v1 — Setup and Deployment Runbook
 
-> The v1 app is on the `master` branch in `slotzero-mvp/`.
+> The v1 app is at commit `39c555c`, in `slotzero-mvp/`.
 
 ## Phase 5 release gate — 2026-10-31
 

@@ -10,8 +10,7 @@ go for the same slot at once, one gets it and the rest are told straight away.
 
 ![Booking an appointment, then racing 20 bookings for one slot](docs/media/demo.gif)
 
-**Live site:** [slot-zero-pied.vercel.app](https://slot-zero-pied.vercel.app) currently runs the
-original hackathon version from `master`. This branch is v2, a full rebuild, running as a tested private preview.
+**[Try it live](https://slot-zero-pied.vercel.app)** and press *Try the demo*. No sign-up needed.
 
 > Demo only: every person is fictional. Please don't enter real patient information.
 
@@ -93,6 +92,6 @@ docs/       Requirements, decisions, measurements, v1 history
 
 ## Background
 
-Built for the MedaVida AI SDE Intern challenge. The original entry (FastAPI, Jinja, SQLite) is on
-the [`master`](https://github.com/devashish588/SlotZero/tree/master) branch.
+Built for the MedaVida AI SDE Intern challenge. The original entry (FastAPI, Jinja, SQLite) is at
+[commit `39c555c`](https://github.com/devashish588/SlotZero/tree/39c555c/slotzero-mvp).
 [MIT licence](LICENSE).

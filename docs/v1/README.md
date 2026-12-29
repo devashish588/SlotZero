@@ -1,7 +1,7 @@
 # SlotZero v1 documents
 
-These describe the hackathon submission (FastAPI, Jinja and SQLite), whose code is on the `master`
-branch in `slotzero-mvp/`. They're kept as written, so paths and results refer to that version.
+These describe the hackathon submission (FastAPI, Jinja and SQLite), whose code is at commit
+`39c555c` in `slotzero-mvp/`. They're kept as written, so paths and results refer to that version.
 
 - **Product:** [requirements](product/01-PRODUCT-REQUIREMENTS.md), [user flows](product/02-USER-FLOWS-AND-USE-CASES.md), [user guide](product/10-USER-GUIDE.md), [submission pack](product/11-DEMO-AND-SUBMISSION-PACK.md), [traceability](product/13-REQUIREMENTS-TRACEABILITY.md)
 - **Architecture:** [system](architecture/03-SYSTEM-ARCHITECTURE.md), [database](architecture/04-DATABASE-DESIGN.md), [routes](architecture/05-ROUTES-AND-INTERFACE-CONTRACTS.md), [scheduling](architecture/06-SCHEDULING-AND-TIMEZONES.md), [security](architecture/07-SECURITY-AND-PRIVACY.md)
