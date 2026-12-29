@@ -37,9 +37,20 @@ a remote database, so a deployment will be slower.
 Lighthouse 13.9.1, simulated phone, production build served locally, sign-in page: performance 99,
 accessibility 100, best practices 96. First-load JavaScript is 126 KB compressed (target 250 KB).
 
-## Deployed run
+## Deployed preview — 2026-12-29
 
-Not done yet: it needs the Neon database and a Vercel deployment.
+Vercel functions and Neon Postgres, both in Ohio. Measured from a cloud machine over the internet,
+one request after another; about 60 ms of each request is travel time.
+
+| Request | Functions in Washington DC, p50 / p95 | Moved to Ohio, p50 / p95 (2 runs) | Samples per run |
+|---|---:|---:|---:|
+| Search doctors | 343 / 382 ms | 118–121 / 134–152 ms | 15 |
+| List a day's open times | 348 / 381 ms | 112–121 / 124–161 ms | 15 |
+| Book | 651 / 675 ms | 160–167 / 179–199 ms | 10 |
+
+The race demo gave 1 booked and 19 refused in all four API runs, and in the desktop and phone browser tests.
+The axe-core accessibility scan passed there too. The 50-patient script hasn't been run online, and
+cold starts weren't measured.
 
 ## Related automated tests
 

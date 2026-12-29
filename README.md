@@ -11,7 +11,7 @@ go for the same slot at once, one gets it and the rest are told straight away.
 ![Booking an appointment, then racing 20 bookings for one slot](docs/media/demo.gif)
 
 **Live site:** [slot-zero-pied.vercel.app](https://slot-zero-pied.vercel.app) currently runs the
-original hackathon version from `master`. This branch is v2, a full rebuild, and isn't deployed yet.
+original hackathon version from `master`. This branch is v2, a full rebuild, running as a tested private preview.
 
 > Demo only: every person is fictional. Please don't enter real patient information.
 
@@ -62,13 +62,14 @@ More: [case study](docs/CASE-STUDY.md) · [architecture decisions](docs/adr/READ
 
 ## Numbers
 
-Measured on 28 December 2026 on one 4-core machine, not on a deployed site.
+Measured on 28 December 2026 on one 4-core machine, except where it says online.
 
 | | |
 |---|---|
 | Automated tests | 284 backend, 79 frontend, 20 end-to-end (desktop and phone) |
 | Backend coverage | 97% |
 | Booking, one user at a time | 16 ms p95 |
+| Booking online (Vercel and Neon) | 199 ms p95, including internet travel |
 | 50 patients, one slot | 1 booked, 49 refused; 355–384 ms p95, above my 300 ms target |
 | Lighthouse, phone, sign-in page | Performance 99, accessibility 100, best practices 96 |
 | JavaScript on first load | 126 KB compressed |

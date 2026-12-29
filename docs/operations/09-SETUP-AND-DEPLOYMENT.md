@@ -35,7 +35,9 @@ root). Builds failed this way from the commit that removed `slotzero-mvp/`. Verc
 **Reset the shared demo accounts:** `uv run python -m scripts.reset_demo --yes`. This deletes every
 account outside the visitors' sandboxes, registered ones included.
 
-Status, 2026-12-29: **the v2 preview builds and deploys on Vercel, but has no database yet**, so
-nothing beyond the build is verified. The project has no environment variables set.
+Status, 2026-12-29: **the v2 preview is deployed and tested** with a Neon database
+([results](../verification/V2-LOAD-TEST.md)). `DATABASE_URL` is set for Preview only. Not set yet:
+`ANTHROPIC_API_KEY`, and anything for Production. `regions` in `vercel.json` matches the database's
+region; change both together.
 
 The v1 runbook is in [docs/v1](../v1/operations/09-SETUP-AND-DEPLOYMENT.md).
